@@ -1,3 +1,4 @@
+import { BellOff, BellRing, Monitor, Moon, Sun } from 'lucide-react';
 import React, { useEffect, useState, useCallback } from 'react';
 import useStore from '../../store/useStore';
 import {
@@ -10,17 +11,54 @@ import {
 } from '../../utils/api';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { IconeAlerte } from '../../ui';
 
 // ─── Section wrapper ────────────────────────────────────────────────────────
 function Section({ icon: Icon, title, description, children }) {
   return (
-    <section className="bg-ax-graphite border border-ax-iron rounded-ax-sm p-ax-card-compact md:p-ax-card flex flex-col gap-ax-2">
+    <section className="bg-ax-carbon border border-ax-iron rounded-ax-md shadow-ax-hairline p-ax-card-compact md:p-ax-card flex flex-col gap-ax-2">
       <div className="flex flex-col gap-ax-half pb-ax-2 border-b border-ax-iron">
-        <h2 className="text-ax-heading-sm">{title}</h2>
+        <h2 className="text-ax-heading-sm font-semibold">{title}</h2>
         {description && <p className="text-ax-caption text-ax-fog">{description}</p>}
       </div>
       {children}
     </section>
+  );
+}
+
+// Thème : suit le système par défaut ; un choix manuel est gardé sur cet appareil
+// (localStorage.theme, appliqué avant le premier rendu par index.html).
+const THEMES = [
+  { id: 'systeme', libelle: 'Système', Icone: Monitor },
+  { id: 'light', libelle: 'Clair', Icone: Sun },
+  { id: 'dark', libelle: 'Sombre', Icone: Moon },
+];
+
+function ChoixTheme() {
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('theme') || 'systeme'; } catch { return 'systeme'; }
+  });
+  const choisir = (id) => {
+    setTheme(id);
+    try {
+      if (id === 'systeme') localStorage.removeItem('theme'); else localStorage.setItem('theme', id);
+    } catch { /* stockage indisponible : choix limité à la session */ }
+    if (id === 'systeme') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', id);
+  };
+  return (
+    <div>
+      <p className="block text-ax-small font-medium text-ax-chalk mb-ax-1" id="theme-libelle">Thème</p>
+      <div role="radiogroup" aria-labelledby="theme-libelle" className="inline-flex p-0.5 gap-0.5 rounded-ax-sm bg-ax-graphite border border-ax-iron">
+        {THEMES.map(({ id, libelle, Icone }) => (
+          <button key={id} type="button" role="radio" aria-checked={theme === id} onClick={() => choisir(id)}
+            className={`flex items-center gap-ax-half px-ax-2 min-h-10 rounded-ax-xs text-ax-small font-medium transition-colors duration-ax-fast
+              ${theme === id ? 'bg-ax-carbon text-ax-paper shadow-ax-hairline' : 'text-ax-fog hover:text-ax-paper'}`}>
+            <Icone aria-hidden="true" size={16} />{libelle}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -82,13 +120,13 @@ function SubjectsManager({ subjects, onChange }) {
             <div className="flex gap-ax-2 flex-shrink-0">
               {editIndex === i ? (
                 <>
-                  <button type="button" onClick={confirmEdit} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">OK</button>
-                  <button type="button" onClick={() => setEditIndex(null)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Annuler</button>
+                  <button type="button" onClick={confirmEdit} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">OK</button>
+                  <button type="button" onClick={() => setEditIndex(null)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Annuler</button>
                 </>
               ) : (
                 <>
-                  <button type="button" onClick={() => startEdit(i)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Modifier</button>
-                  <button type="button" onClick={() => remove(i)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Retirer</button>
+                  <button type="button" onClick={() => startEdit(i)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Modifier</button>
+                  <button type="button" onClick={() => remove(i)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Retirer</button>
                 </>
               )}
             </div>
@@ -176,8 +214,8 @@ function CalendarsManager({ addToast }) {
                   value={editVal.name} autoFocus
                   onChange={e => setEditVal(v => ({ ...v, name: e.target.value }))}
                   onKeyDown={e => { if (e.key === 'Enter') confirmEdit(); if (e.key === 'Escape') setEditId(null); }} />
-                <button type="button" onClick={confirmEdit} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">OK</button>
-                <button type="button" onClick={() => setEditId(null)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Annuler</button>
+                <button type="button" onClick={confirmEdit} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">OK</button>
+                <button type="button" onClick={() => setEditId(null)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Annuler</button>
               </>
             ) : (
               <>
@@ -188,12 +226,12 @@ function CalendarsManager({ addToast }) {
                 <div className="flex items-center gap-1">
                   {cal.session_count > 0 && (
                     <button onClick={() => loadSessions(cal.id)}
-                      className="text-xs px-2 py-1 rounded bg-surface-600 text-slate-400 hover:text-white hover:bg-surface-500 transition-colors">
+                      className="text-xs px-2 py-1 rounded bg-surface-600 text-slate-400 hover:text-ax-paper hover:bg-surface-600 transition-colors">
                       {openSess === cal.id ? 'Fermer les imports' : `Imports (${cal.session_count})`}
                     </button>
                   )}
-                  <button type="button" onClick={() => handleEdit(cal)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Renommer</button>
-                  <button type="button" onClick={() => handleDelete(cal)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Supprimer</button>
+                  <button type="button" onClick={() => handleEdit(cal)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Renommer</button>
+                  <button type="button" onClick={() => handleDelete(cal)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Supprimer</button>
                 </div>
               </>
             )}
@@ -202,7 +240,7 @@ function CalendarsManager({ addToast }) {
           {/* Sessions d'import */}
           {openSess === cal.id && sessions[cal.id] && (
             <div className="border-t border-slate-700 bg-surface-800/60 p-3 space-y-2">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+              <p className="text-xs font-semibold text-slate-500 tracking-wider mb-2">
                 Imports .ics — supprimer un import retire tous ses événements
               </p>
               {sessions[cal.id].length === 0
@@ -231,7 +269,7 @@ function CalendarsManager({ addToast }) {
       {/* Créer un calendrier */}
       {creating ? (
         <div className="rounded-ax-sm border border-ax-slate p-ax-2 flex flex-col gap-ax-2">
-          <p className="text-xs font-semibold text-accent-light uppercase tracking-wider">Nouveau calendrier</p>
+          <p className="text-xs font-semibold text-accent-light tracking-wider">Nouveau calendrier</p>
           <input className="input text-sm" placeholder="Nom du calendrier" autoFocus
             value={newCal.name} onChange={e => setNewCal(n => ({ ...n, name: e.target.value }))}
             onKeyDown={e => e.key === 'Enter' && handleCreate()} />
@@ -382,7 +420,7 @@ function NotificationsManager({ addToast }) {
       <div className="space-y-3">
         <div className="flex items-center gap-3 p-4 rounded-xl bg-surface-700/30 border border-slate-600">
           <div>
-            <p className="text-sm font-bold text-slate-100"><span aria-hidden="true" className="text-ax-alerte">[!] </span>Notifications non disponibles</p>
+            <p className="text-sm font-bold text-slate-100"><IconeAlerte />Notifications non disponibles</p>
             <p className="text-xs text-slate-400 mt-1">
               {!isPWA
                 ? "Pour recevoir des notifications push sur iPhone, tu dois d'abord installer cette app : ouvre le menu de partage Safari, puis \"Sur l'écran d'accueil\"."
@@ -412,7 +450,7 @@ function NotificationsManager({ addToast }) {
       {/* Statut et toggle */}
       <div className="flex items-center justify-between p-4 rounded-xl bg-surface-700/30 border border-slate-700/50">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className={`font-mono font-bold ${isSubscribed ? 'text-ax-ok' : ''}`}>{isSubscribed ? '[✓]' : '[ ]'}</span>
+          {isSubscribed ? <BellRing aria-hidden="true" size={20} className="text-ax-ok" /> : <BellOff aria-hidden="true" size={20} className="text-ax-steel" />}
           <div>
             <p className="text-sm font-medium text-slate-200">
               {isSubscribed ? 'Notifications activées' : 'Notifications désactivées'}
@@ -454,7 +492,7 @@ function NotificationsManager({ addToast }) {
       {/* Liste des appareils */}
       {showDevices && subscriptions.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Appareils inscrits</p>
+          <p className="text-xs font-semibold text-slate-500 tracking-wider">Appareils inscrits</p>
           {subscriptions.map(sub => (
             <div key={sub.id} className="flex items-center gap-3 p-3 rounded-lg bg-surface-700/40 border border-slate-700/50">
 
@@ -464,7 +502,7 @@ function NotificationsManager({ addToast }) {
                   Inscrit le {format(parseISO(sub.created_at), "d MMM yyyy", { locale: fr })}
                 </p>
               </div>
-              <button type="button" onClick={() => handleDeleteDevice(sub.id)} className="min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">Retirer</button>
+              <button type="button" onClick={() => handleDeleteDevice(sub.id)} className="min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">Retirer</button>
             </div>
           ))}
         </div>
@@ -837,7 +875,7 @@ export default function Settings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-ax-caption uppercase text-ax-steel">Réglages</p>
+          <p className="text-ax-caption text-ax-steel">Réglages</p>
           <h1 className="text-ax-heading-lg">Paramètres</h1>
           <p className="text-ax-caption text-ax-fog">Personnalise ton application</p>
         </div>
@@ -883,8 +921,9 @@ export default function Settings() {
 
       {/* Section Apparence */}
       <Section title="Apparence"
-        description="Nom affiché par l'application. La couleur d'accent est fixée par le design Axiom.">
+        description="Thème et nom affiché par l'application.">
         <div className="space-y-4">
+          <ChoixTheme />
           <div>
             <label className="block text-xs text-slate-400 mb-2">Nom de l'application</label>
             <input className="input max-w-xs" value={localSettings.appName || ''}

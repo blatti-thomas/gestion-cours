@@ -28,16 +28,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Page interne du design system (chargée à part, hors du bundle principal)
-const Styleguide = React.lazy(() => import('./styleguide/Styleguide'));
-const estStyleguide = window.location.pathname.replace(/\/+$/, '') === '/styleguide';
-
-const page = estStyleguide
-  ? <React.Suspense fallback={null}><Styleguide /></React.Suspense>
-  : <App />;
-
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {page}
+    <App />
   </React.StrictMode>
 );

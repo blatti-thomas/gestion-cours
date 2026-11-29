@@ -7,7 +7,8 @@ import { fr } from 'date-fns/locale';
 import { getCalendars, getEvents, getTasks, getMailsResume } from '../../utils/api';
 import useStore from '../../store/useStore';
 import { getTaskType, isReminderType } from '../Tasks/Tasks';
-import { AccentCard, Bandeau, Encart, Etat, LogBar, Matiere, MonoTable, Tag } from '../../ui';
+import { ChevronRight } from 'lucide-react';
+import { AccentCard, Bandeau, Encart, Etat, LogBar, Matiere, MonoTable, IconeAlerte } from '../../ui';
 
 // Tableau de bord « aujourd'hui » : cours du jour, échéances à 7 jours, mails,
 // tri de nuit et synchros, charge de la semaine. Données réelles uniquement.
@@ -21,19 +22,19 @@ const depuis = (iso) => {
   return isSameDay(d, new Date()) ? `auj. ${format(d, 'HH:mm')}` : format(d, 'd MMM HH:mm', { locale: fr });
 };
 
-// Titre de section : quand la section mène à une page, le titre lui-même est le lien
-// (souligné, flèche), au lieu d'un lien séparé à l'autre bout de la ligne.
+// Titre de section ; quand la section mène à une page, un lien « Tout voir » à droite.
 function Section({ id, titre, onLien, libelleLien, children, className = '' }) {
   return (
     <section aria-labelledby={`${id}-titre`} className={`flex flex-col gap-ax-2 min-w-0 ${className}`}>
-      <h2 id={`${id}-titre`} className="text-ax-heading-sm">
-        {onLien ? (
-          <a href="#" onClick={(e) => { e.preventDefault(); onLien(); }} title={libelleLien}
-            className="text-ax-paper underline underline-offset-4 decoration-ax-steel hover:decoration-ax-paper transition-colors duration-ax-fast">
-            {titre}<span aria-hidden="true"> →</span>
+      <div className="flex items-center justify-between gap-ax-2">
+        <h2 id={`${id}-titre`} className="text-ax-heading-sm font-semibold">{titre}</h2>
+        {onLien && (
+          <a href="#" onClick={(e) => { e.preventDefault(); onLien(); }} aria-label={libelleLien}
+            className="flex items-center text-ax-small font-medium text-ax-ember-texte hover:underline underline-offset-4">
+            Tout voir<ChevronRight aria-hidden="true" size={16} />
           </a>
-        ) : titre}
-      </h2>
+        )}
+      </div>
       {children}
     </section>
   );
@@ -136,7 +137,7 @@ export default function Aujourdhui() {
     <div className="flex flex-col">
       {(synchrosEnRetard.length > 0 || triEnErreur) && (
         <Bandeau>
-          <span aria-hidden="true" className="text-ax-alerte">[!] </span>
+          <IconeAlerte />
           {triEnErreur && 'Le dernier tri de nuit a échoué. '}
           {synchrosEnRetard.length > 0 && `Synchro msgvault en retard : ${synchrosEnRetard.map((s) => s.email).join(', ')}.`}
         </Bandeau>
@@ -144,20 +145,20 @@ export default function Aujourdhui() {
 
       <div className="max-w-ax-layout w-full mx-auto px-ax-gutter py-ax-4 md:py-ax-5 flex flex-col gap-ax-section">
         <header className="flex flex-col gap-ax-half">
-          <Tag>Aujourd'hui</Tag>
-          <h1 className="text-ax-heading-lg md:text-ax-display first-letter:uppercase">
+          <p className="text-ax-small font-medium text-ax-steel">Aujourd'hui</p>
+          <h1 className="text-ax-heading-lg md:text-ax-display font-bold tracking-tight first-letter:uppercase">
             {format(maintenant, 'EEEE d MMMM yyyy', { locale: fr })}
           </h1>
-          {donnees.erreur && <p className="text-ax-body text-ax-paper"><span aria-hidden="true" className="text-ax-alerte">[!] </span>Une partie des données n'a pas pu être chargée.</p>}
+          {donnees.erreur && <p className="text-ax-body text-ax-paper"><IconeAlerte />Une partie des données n'a pas pu être chargée.</p>}
         </header>
 
         <ul className="grid grid-cols-2 md:grid-cols-4 gap-ax-2" aria-label="Compteurs">
           {vue.compteurs.map((c) => (
             <li key={c.libelle}>
               <button type="button" onClick={() => setActiveView(c.vue)}
-                className="w-full text-left bg-ax-carbon border border-ax-iron rounded-ax-sm p-ax-2 flex flex-col gap-ax-half hover:border-ax-slate transition-colors duration-ax-fast">
-                <span className="text-ax-heading-lg font-bold">{c.valeur}</span>
-                <span className="text-ax-caption uppercase text-ax-steel">{c.libelle}</span>
+                className="w-full text-left bg-ax-carbon border border-ax-iron rounded-ax-md shadow-ax-hairline p-ax-2 flex flex-col gap-ax-half hover:border-ax-slate transition-colors duration-ax-fast">
+                <span className="text-ax-heading-lg font-semibold tabular-nums">{c.valeur}</span>
+                <span className="text-ax-small text-ax-steel">{c.libelle}</span>
               </button>
             </li>
           ))}
@@ -211,7 +212,7 @@ export default function Aujourdhui() {
 
             <Section id="mails" titre="Mails" libelleLien="Ouvrir la boîte triée" onLien={() => setActiveView('mails')}>
               {mails.etat === 'chargement' && <Vide>Lecture de l'outil de tri…</Vide>}
-              {mails.etat === 'erreur' && <Encart><span aria-hidden="true" className="text-ax-alerte">[!] </span>{mails.message}</Encart>}
+              {mails.etat === 'erreur' && <Encart><IconeAlerte />{mails.message}</Encart>}
               {mails.etat === 'ok' && (
                 <>
                   <AccentCard as="div" prioritaire={totalUrgent > 0} className="md:p-ax-card-compact">
@@ -225,8 +226,8 @@ export default function Aujourdhui() {
                   </AccentCard>
                   <MonoTable legende="Mails par compte" lignes={mails.comptes} cleLigne="email" colonnes={[
                     { cle: 'email', titre: 'Compte' },
-                    { cle: 'urgent', titre: '[!]', type: 'nombre', rendu: (c) => (c.urgent ? <span className="font-bold text-ax-alerte">{c.urgent}</span> : <span className="text-ax-steel">0</span>) },
-                    { cle: 'non_lus', titre: '[•]', type: 'nombre', rendu: (c) => (c.non_lus ? c.non_lus : <span className="text-ax-steel">0</span>) },
+                    { cle: 'urgent', titre: 'Urgents', type: 'nombre', rendu: (c) => (c.urgent ? <span className="font-bold text-ax-alerte">{c.urgent}</span> : <span className="text-ax-steel">0</span>) },
+                    { cle: 'non_lus', titre: 'Non lus', type: 'nombre', rendu: (c) => (c.non_lus ? c.non_lus : <span className="text-ax-steel">0</span>) },
                   ]} />
                 </>
               )}
@@ -245,7 +246,7 @@ export default function Aujourdhui() {
                   <p className="text-ax-caption text-ax-steel">État Gmail relu {depuis(mails.etat_gmail)} · {mails.suggestions_en_attente} suggestion(s) en attente</p>
                 </Encart>
                 {mails.erreur_synchro ? (
-                  <Encart><span aria-hidden="true" className="text-ax-alerte">[!] </span>État des synchros indisponible : {mails.erreur_synchro}</Encart>
+                  <Encart><IconeAlerte />État des synchros indisponible : {mails.erreur_synchro}</Encart>
                 ) : (
                   <MonoTable legende="Synchros msgvault" lignes={mails.synchros} cleLigne="email" colonnes={[
                     { cle: 'email', titre: 'Compte msgvault' },

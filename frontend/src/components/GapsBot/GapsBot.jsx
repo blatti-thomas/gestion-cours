@@ -1,3 +1,4 @@
+import { AlertCircle, CheckCircle2, PauseCircle } from 'lucide-react';
 import React, { useEffect, useState, useCallback } from 'react';
 import useStore from '../../store/useStore';
 import {
@@ -15,6 +16,7 @@ import {
   getAdminCode,
   setAdminCode,
 } from '../../utils/api';
+import { IconeAlerte, IconeOk } from '../../ui';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -69,12 +71,13 @@ function statusLabel(status) {
   }
 }
 
-// Axiom : l'état est rendu par un symbole mono, pas par une icône
+// Icône d'état du bot
 function statusIcon(status) {
+  const p = { 'aria-hidden': true, size: 18 };
   switch (status) {
-    case 'active': return '[✓]';
-    case 'paused': return '[~]';
-    default:       return '[!]';
+    case 'active': return <CheckCircle2 {...p} className="text-ax-ok" />;
+    case 'paused': return <PauseCircle {...p} className="text-ax-steel" />;
+    default:       return <AlertCircle {...p} className="text-ax-alerte" />;
   }
 }
 
@@ -91,7 +94,7 @@ function StatusRow({ label, value, ok }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1 border-b border-slate-700/40">
       <span className="text-slate-500">{label}</span>
-      <span className={`${ok === false ? 'font-bold text-slate-100' : 'font-medium text-slate-200'}`}>{ok === false && <span aria-hidden="true" className="text-ax-alerte">[!] </span>}{value}</span>
+      <span className={`${ok === false ? 'font-bold text-slate-100' : 'font-medium text-slate-200'}`}>{ok === false && <IconeAlerte />}{value}</span>
     </div>
   );
 }
@@ -163,7 +166,7 @@ function BotStatusCard({ status, onRefresh, loading, onCheck, onTogglePause, bus
                   ? 'bg-red-500/15 text-red-400'
                   : 'bg-slate-700/40 text-slate-300'
               }`}>
-                {(status.status === 'degraded' || status.status === 'unreachable') && <span aria-hidden="true" className="text-ax-alerte">[!] </span>}{statusLabel(status.status)}
+                {(status.status === 'degraded' || status.status === 'unreachable') && <IconeAlerte />}{statusLabel(status.status)}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -200,7 +203,7 @@ function BotStatusCard({ status, onRefresh, loading, onCheck, onTogglePause, bus
               ? parseFloat(status.averageGrade) >= 4.0 ? 'text-emerald-400' : 'text-red-400'
               : 'text-slate-400'
           }`}>
-            {status.averageGrade && parseFloat(status.averageGrade) < 4.0 && <span aria-hidden="true" className="text-ax-alerte">[!] </span>}{status.averageGrade || '-'}
+            {status.averageGrade && parseFloat(status.averageGrade) < 4.0 && <IconeAlerte />}{status.averageGrade || '-'}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">Moyenne</div>
         </div>
@@ -237,12 +240,12 @@ function BotStatusCard({ status, onRefresh, loading, onCheck, onTogglePause, bus
       )}
       {status.bot?.last_error && (
         <p className="text-xs text-red-400 border-t border-slate-700/50 pt-3">
-          <span aria-hidden="true" className="text-ax-alerte">[!] </span>Derniere erreur : {status.bot.last_error}
+          <IconeAlerte />Derniere erreur : {status.bot.last_error}
         </p>
       )}
       {status.status === 'unreachable' && (
         <p className="text-xs text-red-400 border-t border-slate-700/50 pt-3">
-          <span aria-hidden="true" className="text-ax-alerte">[!] </span>Le bot ne repond pas. Verifie le conteneur gaps-bot sur le serveur.
+          <IconeAlerte />Le bot ne repond pas. Verifie le conteneur gaps-bot sur le serveur.
         </p>
       )}
 
@@ -331,7 +334,7 @@ function DiscordConfigForm({ config, onSave, saving }) {
           <span className="text-xs text-slate-500">Chargement des salons et roles Discord...</span>
         </div>
       ) : discordError ? (
-        <p className="text-xs text-red-400 py-2"><span aria-hidden="true" className="text-ax-alerte">[!] </span>{discordError}</p>
+        <p className="text-xs text-red-400 py-2"><IconeAlerte />{discordError}</p>
       ) : (
         <>
           {/* Salon */}
@@ -549,7 +552,7 @@ function TestNotifications({ addToast, config, onAdminError }) {
             if (!r) return null;
             return (
               <div key={key} className={`flex items-center gap-2 text-xs ${r.success ? 'text-slate-200' : 'text-red-400'}`}>
-                <span aria-hidden="true" className={`font-mono ${r.success ? 'text-ax-ok' : 'text-ax-alerte'}`}>{r.success ? '[✓]' : '[!]'}</span>
+                {r.success ? <IconeOk /> : <IconeAlerte />}
                 {r.success
                   ? `${label} : envoye${key === 'push' && r.sent !== undefined ? ` (${r.sent} appareil(s))` : ''}`
                   : `${label} : echec — ${r.message || r.error || 'erreur'}`}
@@ -605,7 +608,7 @@ function NotificationHistory() {
           ) : (
           <>
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Discord</h3>
+            <h3 className="text-xs font-semibold tracking-wider text-slate-500">Discord</h3>
             {discord.length === 0 ? (
               <p className="text-xs text-slate-600 py-2">Aucune notification Discord enregistree</p>
             ) : discord.map((n, i) => (
@@ -623,7 +626,7 @@ function NotificationHistory() {
             ))}
           </div>
           <div className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Push</h3>
+          <h3 className="text-xs font-semibold tracking-wider text-slate-500">Push</h3>
           {logs.length === 0 ? (
             <p className="text-xs text-slate-600 py-2">
               Aucune notification push enregistree
@@ -748,7 +751,7 @@ function CustomMessage({ addToast, config, onAdminError }) {
         <div className="flex items-center justify-between">
           <label className="text-xs text-slate-400 font-medium">Message</label>
           <span className={`text-[10px] tabular-nums ${body.length > 2000 ? 'text-red-400' : 'text-slate-600'}`}>
-            {body.length > 2000 && '[!] '}{body.length} / 2000
+            {body.length > 2000 && <IconeAlerte />}{body.length} / 2000
           </span>
         </div>
         <textarea

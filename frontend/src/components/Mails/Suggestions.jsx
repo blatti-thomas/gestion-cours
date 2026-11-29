@@ -46,7 +46,7 @@ export default function Suggestions() {
                   </div>
                   {s.etiquette && (
                     <div className="flex flex-col gap-ax-half md:w-56">
-                      <label htmlFor={`etiq-${s.id}`} className="text-ax-caption uppercase text-ax-fog">Étiquette</label>
+                      <label htmlFor={`etiq-${s.id}`} className="text-ax-caption text-ax-fog">Étiquette</label>
                       <input id={`etiq-${s.id}`} list="liste-etiquettes" value={etiquettes[s.id] ?? s.etiquette}
                         onChange={(e) => setEtiquettes((x) => ({ ...x, [s.id]: e.target.value }))}
                         title="Tu peux changer le nom avant d'accepter"

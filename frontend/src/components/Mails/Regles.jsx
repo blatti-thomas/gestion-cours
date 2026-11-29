@@ -87,7 +87,7 @@ export default function Regles() {
         </div>
 
         <fieldset className="flex flex-col gap-ax-2">
-          <legend className="text-ax-caption uppercase text-ax-steel mb-ax-1">Condition</legend>
+          <legend className="text-ax-caption text-ax-steel mb-ax-1">Condition</legend>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-ax-2">
             <Liste libelle="Champ" {...champ('champ')}>
               {d && Object.entries(d.champs).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -112,7 +112,7 @@ export default function Regles() {
         </fieldset>
 
         <fieldset className="flex flex-col gap-ax-2">
-          <legend className="text-ax-caption uppercase text-ax-steel mb-ax-1">Actions</legend>
+          <legend className="text-ax-caption text-ax-steel mb-ax-1">Actions</legend>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-ax-2 md:items-end">
             <Liste libelle="Classer en" {...champ('categorie')}>
               <option value="">Laisser Qwen décider</option>

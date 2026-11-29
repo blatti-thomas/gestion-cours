@@ -1,24 +1,24 @@
 import React from 'react';
+import { AlertCircle, Check, Clock } from 'lucide-react';
 
-// États par symboles mono, jamais par badge coloré. Seuls les symboles prennent une couleur
-// d'état : [!] rouge (Alerte), [✓] vert (Ok). Le point du non-lu est plein (•) et en gras
-// pour rester lisible sur un téléphone.
+// États : petite icône colorée (ou point pour le non-lu), libellé lu par les lecteurs d'écran.
+const Point = (p) => <span {...p} className="inline-block w-2 h-2 rounded-full bg-ax-ember" />;
+
 export const ETATS = {
-  urgent: { symbole: '[!]', libelle: 'Urgent', classe: 'text-ax-alerte font-bold' },
-  nonlu:  { symbole: '[•]', libelle: 'Non lu', classe: 'text-ax-paper font-bold' },
-  fait:   { symbole: '[✓]', libelle: 'Fait',   classe: 'text-ax-ok' },
-  rappel: { symbole: '[~]', libelle: 'Rappel', classe: 'text-ax-fog' },
+  urgent: { Icone: AlertCircle, libelle: 'Urgent', classe: 'text-ax-alerte' },
+  nonlu:  { Icone: Point,       libelle: 'Non lu', classe: '' },
+  fait:   { Icone: Check,       libelle: 'Fait',   classe: 'text-ax-ok' },
+  rappel: { Icone: Clock,       libelle: 'Rappel', classe: 'text-ax-steel' },
 };
 
 export default function Etat({ etat, libelle, className = '' }) {
   const e = ETATS[etat];
   if (!e) return null;
   const texte = libelle || e.libelle;
+  const { Icone } = e;
   return (
-    // relative : le libellé masqué (ax-sr-only, en absolu) reste dans le symbole et n'élargit
-    // jamais la page quand l'état est dans un tableau qui défile
-    <span className={`relative font-ax-mono whitespace-nowrap ${e.classe} ${className}`} title={texte}>
-      <span aria-hidden="true">{e.symbole}</span>
+    <span className={`relative inline-flex items-center shrink-0 ${e.classe} ${className}`} title={texte}>
+      <Icone aria-hidden="true" size={16} strokeWidth={2.2} />
       <span className="ax-sr-only">{texte}</span>
     </span>
   );

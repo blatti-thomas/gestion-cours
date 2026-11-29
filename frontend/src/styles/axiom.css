@@ -1,43 +1,40 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Axiom — styles de base, limités à .ax-root (le shell Axiom).
-   Les vues de la palette B ne sont pas touchées tant qu'elles n'ont pas migré.
-   Uniquement des variables de tokens.css : aucune valeur en dur.
+   Styles de base de l'application (.ax-root = le shell). Uniquement des variables
+   de tokens.css.
    ───────────────────────────────────────────────────────────────────────────── */
 
 .ax-root {
   background-color: var(--color-void);
   color: var(--color-paper);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--leading-body);
   font-weight: var(--font-weight-regular);
-  /* Les glyphes de repli (→, ✓) sont mis à l'échelle de JetBrains Mono */
-  font-size-adjust: from-font;
-  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
 }
 
-.ax-root ::selection {
-  background-color: var(--color-paper);
-  color: var(--color-void);
+/* Chiffres alignés (notes, heures, dates) sans changer de police */
+.ax-root .font-ax-mono,
+.ax-root .font-mono,
+.ax-root .tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Focus clavier visible, sans couleur d'accent */
+.ax-root ::selection {
+  background-color: var(--color-ember-soft);
+  color: var(--color-paper);
+}
+
 .ax-root :focus-visible {
-  outline: var(--hairline) solid var(--color-chalk);
-  outline-offset: var(--accent-bar);
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
 }
 
 .ax-root h1, .ax-root h2, .ax-root h3 {
-  font-family: var(--font-mono);
   font-weight: var(--font-weight-bold);
-  letter-spacing: normal;
-}
-
-/* Champs : 16 px minimum (pas de zoom iOS), contrôles natifs sombres */
-.ax-root input, .ax-root select, .ax-root textarea {
-  color-scheme: dark;
+  letter-spacing: -0.01em;
 }
 
 /* Masqué visuellement, lu par les lecteurs d'écran */
@@ -63,17 +60,6 @@
   .ax-pad-bottom-nav { padding-bottom: var(--space-0); }
 }
 
-/* Champ décoratif « > » (motif de la référence, très faible contraste) */
-.ax-chevrons::before {
-  content: "> > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > >";
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  color: var(--color-slate);
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-}
-
 /* Écran en hauteur fixe (calendrier) : la page ne défile pas, la vue remplit l'espace restant */
 .ax-ecran {
   height: 100dvh;
@@ -86,7 +72,7 @@
   .ax-colle-bas { bottom: var(--space-0); }
 }
 
-/* Rendu Markdown des pense-bêtes (titres, listes, code, citations, liens) */
+/* Rendu Markdown des pense-bêtes */
 .ax-markdown { color: var(--color-chalk); font-size: var(--text-body); line-height: var(--leading-body); }
 .ax-markdown > * + * { margin-top: var(--space-1); }
 .ax-markdown h1, .ax-markdown h2, .ax-markdown h3 { color: var(--color-paper); font-weight: var(--font-weight-bold); }
@@ -94,15 +80,14 @@
 .ax-markdown h2 { font-size: var(--text-heading-sm); line-height: var(--leading-heading-sm); }
 .ax-markdown h3 { font-size: var(--text-body); }
 .ax-markdown strong { color: var(--color-paper); font-weight: var(--font-weight-bold); }
-.ax-markdown ul, .ax-markdown ol { padding-left: var(--space-2); }
-.ax-markdown ul { list-style: none; }
-.ax-markdown ul > li::before { content: "– "; color: var(--color-steel); }
+.ax-markdown ul, .ax-markdown ol { padding-left: var(--space-3); }
+.ax-markdown ul { list-style: disc; }
 .ax-markdown ol { list-style: decimal; }
-.ax-markdown code { background: var(--color-carbon); border: var(--hairline) solid var(--color-iron); border-radius: var(--radius-sm); padding: 0 var(--space-half); }
-.ax-markdown pre { background: var(--color-carbon); border: var(--hairline) solid var(--color-iron); border-radius: var(--radius-sm); padding: var(--space-2); overflow-x: auto; }
-.ax-markdown pre code { border: 0; padding: 0; }
-.ax-markdown blockquote { border-left: var(--accent-bar) solid var(--color-iron); padding-left: var(--space-2); color: var(--color-fog); }
-.ax-markdown a { color: var(--color-paper); text-decoration: underline; text-underline-offset: var(--space-half); }
+.ax-markdown code { font-family: var(--font-mono); font-size: 0.9em; background: var(--color-graphite); border-radius: var(--radius-xs); padding: 0 var(--space-half); }
+.ax-markdown pre { font-family: var(--font-mono); background: var(--color-graphite); border-radius: var(--radius-sm); padding: var(--space-2); overflow-x: auto; }
+.ax-markdown pre code { padding: 0; background: none; }
+.ax-markdown blockquote { border-left: 3px solid var(--color-iron); padding-left: var(--space-2); color: var(--color-fog); }
+.ax-markdown a { color: var(--color-ember-texte); text-decoration: underline; text-underline-offset: 3px; }
 .ax-markdown hr { border: 0; border-top: var(--hairline) solid var(--color-iron); }
 
 /* Bouton flottant (enregistrer les réglages) : au-dessus de la nav du bas sur mobile */
@@ -111,8 +96,7 @@
   .ax-flottant-bas { bottom: var(--space-3); }
 }
 
-/* Cases à cocher lisibles (sélection des mails, devoirs, réglages) :
-   20 px, bordure Fog bien visible sur fond noir, coche verte dessinée en CSS. */
+/* Cases à cocher : 20 px, remplies d'accent une fois cochées */
 .ax-root input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
@@ -121,23 +105,26 @@
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   margin: 0;
-  border: var(--checkbox-border) solid var(--color-fog);
-  border-radius: var(--radius-sm);
+  border: var(--checkbox-border) solid var(--color-pewter);
+  border-radius: var(--radius-xs);
   background-color: var(--color-carbon);
   cursor: pointer;
-  transition: border-color var(--duration-fast);
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
 }
-.ax-root input[type="checkbox"]:hover { border-color: var(--color-paper); }
-.ax-root input[type="checkbox"]:checked { border-color: var(--color-ok); }
+.ax-root input[type="checkbox"]:hover { border-color: var(--color-fog); }
+.ax-root input[type="checkbox"]:checked {
+  background-color: var(--color-ember);
+  border-color: var(--color-ember);
+}
 .ax-root input[type="checkbox"]:checked::after {
   content: "";
   position: absolute;
   left: 50%;
   top: 45%;
-  width: calc(var(--checkbox-size) * 0.3);
-  height: calc(var(--checkbox-size) * 0.55);
-  border: solid var(--color-ok);
-  border-width: 0 var(--checkbox-border) var(--checkbox-border) 0;
+  width: calc(var(--checkbox-size) * 0.28);
+  height: calc(var(--checkbox-size) * 0.5);
+  border: solid var(--color-sur-ember);
+  border-width: 0 2px 2px 0;
   transform: translate(-50%, -50%) rotate(45deg);
 }
-.ax-root input[type="checkbox"]:disabled { border-color: var(--color-slate); cursor: not-allowed; }
+.ax-root input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }

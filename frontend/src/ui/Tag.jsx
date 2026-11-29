@@ -1,11 +1,11 @@
 import React from 'react';
 
-// Tag Axiom : ni fond ni bordure, mono 12 px Steel, en capitales.
-// Pour une adresse mail, passer majuscules={false} (une adresse se lit telle quelle).
-export default function Tag({ majuscules = true, className = '', children, ...props }) {
+// Tag : pastille grise discrète. majuscules conservé pour compatibilité (ignoré).
+// eslint-disable-next-line no-unused-vars
+export default function Tag({ majuscules, className = '', children, ...props }) {
   return (
     <span
-      className={`font-ax-mono text-ax-caption text-ax-steel ${majuscules ? 'uppercase' : ''} ${className}`}
+      className={`inline-flex items-center px-ax-1 py-px rounded-ax-pill bg-ax-graphite text-ax-caption font-medium text-ax-fog ${className}`}
       {...props}
     >
       {children}

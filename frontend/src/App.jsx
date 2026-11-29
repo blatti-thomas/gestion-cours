@@ -16,6 +16,7 @@ import Discuter from './components/Mails/Discuter';
 import Regles from './components/Mails/Regles';
 import Suggestions from './components/Mails/Suggestions';
 import Journal from './components/Mails/Journal';
+import { IconeAlerte } from './ui';
 
 // ─── Error Boundary ───────────────────────────────────────────────────────
 
@@ -37,11 +38,11 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-5 flex flex-col gap-ax-2">
-          <h2 className="text-ax-heading-sm"><span aria-hidden="true" className="text-ax-alerte">[!] </span>Une erreur est survenue</h2>
+          <h2 className="text-ax-heading-sm"><IconeAlerte />Une erreur est survenue</h2>
           <p className="text-ax-body text-ax-fog">{this.state.error?.message || 'Erreur inconnue'}</p>
           <button type="button" onClick={() => this.setState({ hasError: false, error: null })}
             className="self-start text-ax-body text-ax-paper underline underline-offset-4">
-            Réessayer <span aria-hidden="true">→</span>
+            Réessayer
           </button>
         </div>
       );

@@ -57,7 +57,7 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
       {/* Téléphone : les deux listes côte à côte, puis les cases et « Appliquer » */}
       <div className="grid grid-cols-2 md:flex md:flex-wrap md:items-end gap-ax-1">
         <label className="flex flex-col gap-ax-half min-w-0">
-          <span className="text-ax-caption uppercase text-ax-fog">Libellé Gmail</span>
+          <span className="text-ax-caption text-ax-fog">Libellé Gmail</span>
           <select value={choix} onChange={(e) => setChoix(e.target.value)} className={`${CHAMP} w-full md:w-auto max-w-full`}>
             <option value="">— Aucun —</option>
             {comptesListe.length === 1
@@ -72,13 +72,13 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
         </label>
         {choix === NOUVEAU && (
           <label className="flex flex-col gap-ax-half min-w-0 col-span-2 md:col-span-1 order-1 md:order-none">
-            <span className="text-ax-caption uppercase text-ax-fog">Nom du libellé</span>
+            <span className="text-ax-caption text-ax-fog">Nom du libellé</span>
             <input value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Ex : École/Cours"
               className={`${CHAMP} w-full md:w-48 placeholder:text-ax-steel`} autoFocus />
           </label>
         )}
         <label className="flex flex-col gap-ax-half min-w-0">
-          <span className="text-ax-caption uppercase text-ax-fog">Catégorie</span>
+          <span className="text-ax-caption text-ax-fog">Catégorie</span>
           <select value={categorie} onChange={(e) => setCategorie(e.target.value)} className={`${CHAMP} w-full md:w-auto`}>
             <option value="">Inchangée</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}

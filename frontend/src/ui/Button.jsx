@@ -1,31 +1,31 @@
 import React from 'react';
 
-// Bouton Axiom. « primaire » = fond Ember : UNE seule action primaire par écran.
-// Pas d'ombre portée ni de déplacement au survol : seule la couleur change.
-const BASE = 'inline-flex items-center justify-center gap-ax-1 rounded-ax-sm font-ax-mono '
-  + 'transition-colors duration-ax-fast min-h-ax-touch disabled:cursor-not-allowed';
+// Bouton. « primaire » = aplat d'accent : une seule action primaire par écran.
+const BASE = 'inline-flex items-center justify-center gap-ax-1 rounded-ax-sm font-medium '
+  + 'transition-colors duration-ax-fast min-h-ax-touch disabled:opacity-50 disabled:cursor-not-allowed';
 
 const VARIANTES = {
-  primaire: 'bg-ax-ember text-ax-paper font-bold shadow-ax-hairline hover:bg-ax-ember-press '
-    + 'disabled:bg-transparent disabled:text-ax-steel disabled:border disabled:border-ax-iron disabled:shadow-none',
-  fantome: 'bg-transparent text-ax-paper border border-ax-slate hover:border-ax-fog '
-    + 'disabled:text-ax-steel disabled:border-ax-iron',
+  primaire: 'bg-ax-ember text-ax-sur-ember font-semibold shadow-ax-hairline hover:bg-ax-ember-press',
+  fantome: 'bg-ax-carbon text-ax-paper border border-ax-slate shadow-ax-hairline hover:bg-ax-graphite',
+  discret: 'bg-transparent text-ax-chalk hover:bg-ax-graphite',
 };
 
 const TAILLES = {
   normal: 'text-ax-button px-ax-btn-x py-ax-btn-y',
-  compact: 'text-ax-body px-ax-2 py-ax-half',
+  compact: 'text-ax-small px-ax-2 py-ax-half',
 };
 
+// fleche : conservé pour compatibilité, ignoré (plus de « → » décoratif).
+// eslint-disable-next-line no-unused-vars
 export default function Button({
-  variante = 'fantome', taille = 'normal', fleche = true, as: Element = 'button',
+  variante = 'fantome', taille = 'normal', fleche, icone: Icone, as: Element = 'button',
   className = '', children, ...props
 }) {
   const extra = Element === 'button' && !props.type ? { type: 'button' } : {};
   return (
-    <Element className={`${BASE} ${VARIANTES[variante]} ${TAILLES[taille]} ${className}`} {...extra} {...props}>
+    <Element className={`${BASE} ${VARIANTES[variante] || VARIANTES.fantome} ${TAILLES[taille]} ${className}`} {...extra} {...props}>
+      {Icone && <Icone aria-hidden="true" size={18} strokeWidth={1.9} />}
       <span>{children}</span>
-      {fleche && <span aria-hidden="true">→</span>}
     </Element>
   );
 }

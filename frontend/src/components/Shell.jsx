@@ -1,11 +1,12 @@
 import React from 'react';
+import { LogOut } from 'lucide-react';
 import useStore from '../store/useStore';
 import { MODULES, ONGLETS_COURS, ONGLETS_MAILS, VUE_PAR_MODULE, moduleDe } from '../routes';
-import { NavHaut, NavBas, Onglets } from '../ui';
+import { NavLaterale, NavBas, Onglets } from '../ui';
 import { seDeconnecter } from '../utils/api';
 
-// Shell Axiom de l'application unifiée : nav du haut (desktop), nav du bas (mobile),
-// sous-navigation du module Cours. Le contenu de chaque vue est rendu en enfant.
+// Shell de l'application : menu latéral (ordinateur), barre d'onglets du bas (téléphone),
+// sous-navigation des modules Cours et Mails. Le contenu de chaque vue est rendu en enfant.
 export default function Shell({ children, compteurMails }) {
   const { activeView, setActiveView, setAuth } = useStore();
   const module = moduleDe(activeView);
@@ -21,30 +22,33 @@ export default function Shell({ children, compteurMails }) {
   };
 
   // Le calendrier gère son propre défilement : l'écran a une hauteur fixe et le calendrier
-  // prend la place laissée par les navigations et les onglets (quelle que soit leur hauteur)
+  // prend la place laissée par les navigations et les onglets
   const pleineHauteur = activeView === 'calendar';
 
   return (
-    <div className={`ax-root ax-pad-bottom-nav flex flex-col ${pleineHauteur ? 'ax-ecran' : ''}`}>
-      <div className="ax-safe-top bg-ax-void" />
-      <NavHaut accueil="aujourdhui" items={items} actif={module} onChoisir={choisirModule}
-        droite={(
+    <div className={`ax-root ax-pad-bottom-nav flex ${pleineHauteur ? 'ax-ecran' : ''}`}>
+      <NavLaterale accueil="aujourdhui" items={items} actif={module} onChoisir={choisirModule}
+        pied={(
           <button type="button" onClick={deconnexion}
-            className="text-ax-caption text-ax-fog hover:text-ax-paper transition-colors duration-ax-fast min-h-ax-touch">
+            className="flex items-center gap-ax-1 px-ax-1 min-h-10 rounded-ax-sm text-ax-small text-ax-fog hover:bg-ax-graphite hover:text-ax-paper transition-colors duration-ax-fast">
+            <LogOut aria-hidden="true" size={16} strokeWidth={1.8} />
             Se déconnecter
           </button>
         )} />
 
-      {(module === 'cours' || module === 'mails') && (
-        <div className="max-w-ax-layout w-full mx-auto">
-          <Onglets libelle={`Sections du module ${module === 'cours' ? 'Cours' : 'Mails'}`}
-            items={module === 'cours' ? ONGLETS_COURS : ONGLETS_MAILS} actif={activeView} onChoisir={setActiveView} />
-        </div>
-      )}
+      <div className={`flex-1 min-w-0 flex flex-col ${pleineHauteur ? 'min-h-0' : ''}`}>
+        <div className="ax-safe-top" />
+        {(module === 'cours' || module === 'mails') && (
+          <div className="max-w-ax-layout w-full mx-auto">
+            <Onglets libelle={`Sections du module ${module === 'cours' ? 'Cours' : 'Mails'}`}
+              items={module === 'cours' ? ONGLETS_COURS : ONGLETS_MAILS} actif={activeView} onChoisir={setActiveView} />
+          </div>
+        )}
 
-      <main className={pleineHauteur ? 'flex-1 min-h-0 overflow-hidden' : 'flex-1'}>
-        {children}
-      </main>
+        <main className={pleineHauteur ? 'flex-1 min-h-0 overflow-hidden' : 'flex-1'}>
+          {children}
+        </main>
+      </div>
 
       <NavBas items={items} actif={module} onChoisir={choisirModule} />
     </div>

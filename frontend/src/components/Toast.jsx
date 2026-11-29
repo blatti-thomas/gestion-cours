@@ -1,14 +1,18 @@
 import React from 'react';
+import { X } from 'lucide-react';
+import { IconeAlerte, IconeOk } from '../ui';
 
-// Message bref : [✓] succès (vert), [!] erreur (rouge).
+// Message bref : icône verte (succès) ou orange (erreur).
 export default function Toast({ toast, onClose }) {
   const isError = toast.type === 'error';
   return (
-    <div role="status" className="font-ax-mono flex items-center gap-ax-1 pl-ax-2 bg-ax-carbon border border-ax-slate rounded-ax-sm text-ax-body text-ax-paper">
-      <span aria-hidden="true" className={isError ? 'font-bold text-ax-alerte' : 'text-ax-ok'}>{isError ? '[!]' : '[✓]'}</span>
-      <span className="py-ax-1">{toast.message}</span>
+    <div role="status" className="flex items-center gap-ax-1 pl-ax-2 bg-ax-carbon border border-ax-iron rounded-ax-md shadow-ax-pop text-ax-body text-ax-paper">
+      {isError ? <IconeAlerte className="mr-0" /> : <IconeOk className="mr-0" />}
+      <span className="py-ax-1 flex-1">{toast.message}</span>
       <button type="button" onClick={onClose} aria-label="Fermer le message"
-        className="min-w-ax-touch min-h-ax-touch text-ax-heading-sm text-ax-alerte hover:text-ax-paper">×</button>
+        className="min-w-ax-touch min-h-ax-touch flex items-center justify-center text-ax-steel hover:text-ax-paper">
+        <X aria-hidden="true" size={18} />
+      </button>
     </div>
   );
 }

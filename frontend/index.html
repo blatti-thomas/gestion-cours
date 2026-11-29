@@ -1,11 +1,21 @@
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Thème choisi dans Réglages (clair, sombre ou système), appliqué avant le premier rendu
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="manifest" href="/manifest.json?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg?v=3" />
@@ -14,7 +24,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=3" />
     <title>Gestion de Cours</title>
   </head>
-  <body class="bg-ax-void text-ax-paper font-ax-mono antialiased">
+  <body class="bg-ax-void text-ax-paper font-sans antialiased">
     <div id="root"></div>
     <script>
       // Force la mise à jour du SW à chaque chargement.

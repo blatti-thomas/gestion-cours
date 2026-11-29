@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { getGrades } from '../../utils/api';
 import useStore from '../../store/useStore';
 import { Tag } from '../../ui';
+import { IconeAlerte } from '../../ui';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -38,7 +39,7 @@ function Note({ val, className = '' }) {
   return (
     <span className={`font-mono tabular-nums ${insuffisante ? 'font-bold text-ax-paper' : n === null ? 'text-ax-steel' : 'text-ax-paper'} ${className}`}
       title={insuffisante ? 'Insuffisante' : undefined}>
-      {insuffisante && <span aria-hidden="true" className="text-ax-alerte">[!] </span>}
+      {insuffisante && <IconeAlerte />}
       {insuffisante && <span className="ax-sr-only">Insuffisante : </span>}
       {val || '-'}
     </span>
@@ -52,7 +53,7 @@ function GradeRow({ grade }) {
   const n = parseNumeric(grade.grade);
 
   return (
-    <li className={`flex items-center gap-ax-2 px-ax-2 py-ax-1 bg-ax-carbon rounded-ax-sm border-l-ax-bar ${n !== null && n < 4 ? 'border-l-ax-slate' : 'border-l-ax-iron'}`}>
+    <li className={`flex items-center gap-ax-2 px-ax-2 py-ax-1 bg-ax-carbon rounded-ax-sm border-l-ax-bar ${n !== null && n < 4 ? 'border-l-ax-slate' : 'border-l-transparent'}`}>
       <Note val={grade.grade} className="text-ax-heading-sm min-w-ax-6 text-center" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-ax-2">
@@ -85,7 +86,7 @@ function GradeGroupCard({ group }) {
         aria-expanded={expanded}
         className="w-full min-h-ax-touch flex items-center gap-ax-2 text-left"
       >
-        <span className="text-ax-caption uppercase text-ax-fog flex-1 truncate">{group.name}</span>
+        <span className="text-ax-caption text-ax-fog flex-1 truncate">{group.name}</span>
         {group.groupWeight > 0 && <span className="text-ax-caption text-ax-steel">Poids : {group.groupWeight} %</span>}
         <Note val={group.groupMean} className="text-ax-body font-bold" />
         <span className="text-ax-caption text-ax-steel w-ax-8 text-right">{expanded ? 'Replier' : 'Déplier'}</span>
@@ -162,23 +163,23 @@ function GradesSummary({ courses, lastCheck }) {
     <ul className="grid grid-cols-2 lg:grid-cols-4 gap-ax-2" aria-label="Résumé">
       <li className={carte}>
         <Note val={globalAvg} className="text-ax-display font-bold leading-none" />
-        <span className="text-ax-caption uppercase text-ax-steel">Moyenne globale</span>
+        <span className="text-ax-caption text-ax-steel">Moyenne globale</span>
       </li>
       <li className={carte}>
         <span className="text-ax-heading-lg font-bold tabular-nums">{numericGrades.length}</span>
-        <span className="text-ax-caption uppercase text-ax-steel">Notes reçues</span>
+        <span className="text-ax-caption text-ax-steel">Notes reçues</span>
       </li>
       <li className={carte}>
         <span className="text-ax-heading-lg tabular-nums">
           <span className="font-bold">{passing}</span>
           <span className="text-ax-steel"> / </span>
-          <span className={failing ? 'font-bold' : 'text-ax-steel'}>{failing ? <><span aria-hidden="true" className="text-ax-alerte">[!]</span> {failing}</> : failing}</span>
+          <span className={failing ? 'font-bold' : 'text-ax-steel'}>{failing ? <><IconeAlerte />{failing}</> : failing}</span>
         </span>
-        <span className="text-ax-caption uppercase text-ax-steel">Suff. / Insuff.</span>
+        <span className="text-ax-caption text-ax-steel">Suff. / Insuff.</span>
       </li>
       <li className={carte}>
         <span className="text-ax-body text-ax-paper">{lastCheck ? timeAgo(lastCheck) : '-'}</span>
-        <span className="text-ax-caption uppercase text-ax-steel">Dernière synchro</span>
+        <span className="text-ax-caption text-ax-steel">Dernière synchro</span>
       </li>
     </ul>
   );
@@ -188,7 +189,7 @@ function GradesSummary({ courses, lastCheck }) {
 
 function SemesterFilter({ semesters, selected, onChange }) {
   if (!semesters || semesters.length <= 1) return null;
-  const bouton = (actif) => `min-h-ax-touch px-ax-2 text-ax-caption uppercase whitespace-nowrap border-b transition-colors duration-ax-fast
+  const bouton = (actif) => `min-h-ax-touch px-ax-2 text-ax-caption whitespace-nowrap border-b transition-colors duration-ax-fast
     ${actif ? 'border-ax-paper text-ax-paper' : 'border-transparent text-ax-fog hover:text-ax-paper'}`;
 
   return (
@@ -281,7 +282,7 @@ export default function Grades() {
 
       {error && (
         <p className="text-ax-body text-ax-paper bg-ax-carbon border border-ax-iron rounded-ax-sm p-ax-2">
-          <span aria-hidden="true" className="text-ax-alerte">[!] </span>{error}
+          <IconeAlerte />{error}
         </p>
       )}
 

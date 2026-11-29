@@ -1,68 +1,84 @@
 import React from 'react';
+import { Sun, BookOpen, Mail, Settings, Circle } from 'lucide-react';
 import Logo from './Logo';
 
-// items : [{ id, libelle, compteur? }] — aucune icône, libellés texte seulement.
+// items : [{ id, libelle, compteur?, href? }]. L'icône vient de l'id du module.
+const ICONES = { aujourdhui: Sun, cours: BookOpen, mails: Mail, reglages: Settings };
 
-// Nav du haut (desktop, ≥ 768 px) : 56 px, fond Void, filet Iron.
-// accueil : id de l'item vers lequel mène le logo.
-export function NavHaut({ accueil, items, actif, onChoisir, droite }) {
+function lienProps(it, onChoisir) {
+  return {
+    href: it.href || `#${it.id}`,
+    onClick: (e) => { if (onChoisir) { e.preventDefault(); onChoisir(it.id); } },
+  };
+}
+
+function Compteur({ valeur, actif }) {
+  if (!valeur) return null;
+  return (
+    <span className={`ml-auto min-w-5 px-1.5 rounded-ax-pill text-ax-caption font-semibold text-center tabular-nums
+      ${actif ? 'bg-ax-ember text-ax-sur-ember' : 'bg-ax-graphite text-ax-chalk'}`}>
+      {valeur}
+    </span>
+  );
+}
+
+// Menu latéral (≥ 768 px) : logo, modules, pied (déconnexion).
+export function NavLaterale({ accueil, items, actif, onChoisir, pied }) {
   const itemAccueil = items.find((it) => it.id === accueil);
   return (
-    <header className="hidden md:block sticky top-0 z-40 bg-ax-void border-b border-ax-iron">
-      <nav aria-label="Navigation principale" className="max-w-ax-layout mx-auto h-ax-nav-top px-ax-2 flex items-center gap-ax-4">
-        {itemAccueil && (
-          <a
-            href={itemAccueil.href || `#${itemAccueil.id}`}
-            aria-label="Retour à l'accueil"
-            onClick={(e) => { if (onChoisir) { e.preventDefault(); onChoisir(itemAccueil.id); } }}
-            className="min-h-ax-touch flex items-center shrink-0 transition-opacity duration-ax-fast hover:opacity-70"
-          >
-            <Logo />
-          </a>
-        )}
-        <ul className="flex items-center gap-ax-3 flex-1">
+    <aside className="hidden md:flex flex-col shrink-0 w-ax-nav-side sticky top-0 h-dvh bg-ax-carbon border-r border-ax-iron px-ax-1 py-ax-3">
+      {itemAccueil && (
+        <a {...lienProps(itemAccueil, onChoisir)} aria-label="Retour à l'accueil"
+          className="flex items-center gap-ax-1 px-ax-1 mb-ax-3 min-h-ax-touch rounded-ax-sm">
+          <Logo />
+          <span className="text-ax-body font-semibold tracking-tight">Gestion de cours</span>
+        </a>
+      )}
+      <nav aria-label="Navigation principale" className="flex-1">
+        <ul className="flex flex-col gap-0.5">
           {items.map((it) => {
             const courant = it.id === actif;
+            const Icone = ICONES[it.id] || Circle;
             return (
               <li key={it.id}>
-                <a
-                  href={it.href || `#${it.id}`}
-                  aria-current={courant ? 'page' : undefined}
-                  onClick={(e) => { if (onChoisir) { e.preventDefault(); onChoisir(it.id); } }}
-                  className={`text-ax-body transition-colors duration-ax-fast underline-offset-4
-                    ${courant ? 'text-ax-paper font-bold underline' : 'text-ax-fog hover:text-ax-paper'}`}
-                >
-                  {it.libelle}{it.compteur ? <span className="text-ax-steel"> {it.compteur}</span> : null}
+                <a {...lienProps(it, onChoisir)} aria-current={courant ? 'page' : undefined}
+                  className={`flex items-center gap-ax-1 px-ax-1 min-h-10 rounded-ax-sm text-ax-body transition-colors duration-ax-fast
+                    ${courant ? 'bg-ax-ember-soft text-ax-ember-texte font-semibold' : 'text-ax-chalk hover:bg-ax-graphite'}`}>
+                  <Icone aria-hidden="true" size={18} strokeWidth={1.8} />
+                  <span>{it.libelle}</span>
+                  <Compteur valeur={it.compteur} actif={courant} />
                 </a>
               </li>
             );
           })}
         </ul>
-        {droite}
       </nav>
-    </header>
+      {pied}
+    </aside>
   );
 }
 
-// Nav du bas (mobile) : fixe, 56 px + zone sûre de l'iPhone. Usage principal (PWA).
-// Marges latérales : les libellés des bords restent loin des coins arrondis de l'écran.
+// Barre d'onglets du bas (mobile, usage principal en PWA) : icône + libellé, zone sûre de l'iPhone.
 export function NavBas({ items, actif, onChoisir }) {
   return (
-    <nav aria-label="Navigation principale" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ax-void border-t border-ax-iron ax-safe-bottom">
-      <ul className="flex h-ax-nav-bottom px-ax-nav-inset gap-ax-1">
+    <nav aria-label="Navigation principale"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ax-carbon/95 backdrop-blur border-t border-ax-iron ax-safe-bottom">
+      <ul className="grid h-ax-nav-bottom px-ax-nav-inset" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((it) => {
           const courant = it.id === actif;
+          const Icone = ICONES[it.id] || Circle;
           return (
-            <li key={it.id} className="flex-1">
-              <a
-                href={it.href || `#${it.id}`}
-                aria-current={courant ? 'page' : undefined}
-                onClick={(e) => { if (onChoisir) { e.preventDefault(); onChoisir(it.id); } }}
-                className={`h-full min-h-ax-touch flex items-center justify-center gap-ax-half border-t-ax-bar text-ax-caption transition-colors duration-ax-fast
-                  ${courant ? 'border-t-ax-paper text-ax-paper font-bold' : 'border-t-transparent text-ax-fog'}`}
-              >
+            <li key={it.id}>
+              <a {...lienProps(it, onChoisir)} aria-current={courant ? 'page' : undefined}
+                className={`relative h-full min-h-ax-touch flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-ax-fast
+                  ${courant ? 'text-ax-ember-texte font-semibold' : 'text-ax-steel font-medium'}`}>
+                <Icone aria-hidden="true" size={22} strokeWidth={courant ? 2.1 : 1.8} />
                 <span>{it.libelle}</span>
-                {it.compteur ? <span className="text-ax-steel font-normal">{it.compteur}</span> : null}
+                {it.compteur ? (
+                  <span className="absolute top-1.5 left-1/2 ml-2 min-w-4 px-1 rounded-ax-pill bg-ax-ember text-ax-sur-ember text-[10px] font-semibold leading-4 text-center">
+                    {it.compteur}
+                  </span>
+                ) : null}
               </a>
             </li>
           );
@@ -72,28 +88,21 @@ export function NavBas({ items, actif, onChoisir }) {
   );
 }
 
-// Barre d'onglets de panneau : mono 12 px Fog, onglet actif souligné Paper.
-// Téléphone : grille de 3 colonnes, tous les onglets visibles sans défilement de côté.
-// Desktop (≥ 768 px) : une seule ligne.
+// Sous-navigation d'un module : pastilles, défilement horizontal sur téléphone.
 export function Onglets({ items, actif, onChoisir, libelle = 'Sections' }) {
   return (
-    <nav aria-label={libelle} className="border-b border-ax-iron px-ax-gutter md:px-ax-2 py-ax-1 md:py-0">
-      <ul className="grid grid-cols-3 gap-ax-half md:flex md:gap-ax-3">
+    <nav aria-label={libelle} className="px-ax-gutter md:px-ax-4 pt-ax-2">
+      <ul className="flex gap-ax-1 overflow-x-auto pb-ax-1 -mx-ax-half px-ax-half [scrollbar-width:none]">
         {items.map((it) => {
           const courant = it.id === actif;
           return (
-            <li key={it.id} className="min-w-0">
-              <button
-                type="button"
-                aria-current={courant ? 'true' : undefined}
-                onClick={() => onChoisir?.(it.id)}
-                className={`w-full md:w-auto min-h-ax-touch px-ax-half md:px-0 truncate text-ax-caption uppercase transition-colors duration-ax-fast
-                  rounded-ax-sm md:rounded-none border md:border-0 md:border-b
+            <li key={it.id} className="shrink-0">
+              <button type="button" aria-current={courant ? 'true' : undefined} onClick={() => onChoisir?.(it.id)}
+                className={`min-h-10 px-ax-2 rounded-ax-pill text-ax-small whitespace-nowrap border transition-colors duration-ax-fast
                   ${courant
-                    ? 'border-ax-paper text-ax-paper font-bold bg-ax-graphite md:bg-transparent md:font-normal'
-                    : 'border-ax-iron text-ax-fog hover:text-ax-paper md:border-transparent'}`}
-              >
-                {it.libelle}{it.compteur != null ? <span className="text-ax-steel"> {it.compteur}</span> : null}
+                    ? 'bg-ax-paper text-ax-void border-ax-paper font-semibold'
+                    : 'bg-ax-carbon text-ax-chalk border-ax-iron hover:bg-ax-graphite font-medium'}`}>
+                {it.libelle}{it.compteur != null ? <span className="opacity-70 tabular-nums"> {it.compteur}</span> : null}
               </button>
             </li>
           );
@@ -103,11 +112,11 @@ export function Onglets({ items, actif, onChoisir, libelle = 'Sections' }) {
   );
 }
 
-// Lien fléché : mono 14 px Paper souligné + →
+// Lien d'action en couleur d'accent
 export function LienFleche({ href = '#', children, ...props }) {
   return (
-    <a href={href} className="text-ax-body text-ax-paper underline underline-offset-4 hover:text-ax-fog transition-colors duration-ax-fast" {...props}>
-      {children} <span aria-hidden="true">→</span>
+    <a href={href} className="text-ax-small font-medium text-ax-ember-texte hover:underline underline-offset-4" {...props}>
+      {children}
     </a>
   );
 }

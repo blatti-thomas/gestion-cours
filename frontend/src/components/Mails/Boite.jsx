@@ -6,6 +6,7 @@ import Visionneuse from './Visionneuse';
 import Ranger from './Ranger';
 import Importer from './Importer';
 import { BoutonTexte, EnTete, Messages, erreurDe, heure, useMessages } from './commun';
+import { IconeAlerte } from '../../ui';
 
 // Boîte triée : parité avec la page « / » de l'outil de tri (filtres, compteurs par catégorie,
 // actions groupées dans Gmail, reclassement, lien vers une règle, état Gmail).
@@ -17,7 +18,7 @@ const PERIODES = [[1, '24 h', '24 heures'], [3, '3 j', '3 jours'], [7, '7 j', '7
 function Ligne({ m, choisi, onChoisir, onOuvrir, onRegle }) {
   return (
     <li className={`flex gap-ax-2 bg-ax-graphite rounded-ax-sm border-l-ax-bar p-ax-2
-        ${m.categorie === 'Urgent' && !m.archive ? 'border-l-ax-ember' : 'border-l-ax-iron'}`}>
+        ${m.categorie === 'Urgent' && !m.archive ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
       <input type="checkbox" checked={choisi} onChange={() => onChoisir(m.id)}
         aria-label={`Sélectionner : ${m.objet}`} className="accent-ax-paper w-ax-2 h-ax-2 mt-ax-half shrink-0" />
       <div className={`flex-1 min-w-0 flex flex-col gap-ax-half ${m.archive ? 'text-ax-steel' : ''}`}>
@@ -35,7 +36,7 @@ function Ligne({ m, choisi, onChoisir, onOuvrir, onRegle }) {
             {m.resume}{m.echeance && <> · Échéance <span className="text-ax-paper">{m.echeance}</span></>}
           </p>
         )}
-        {m.alerte && <p className="text-ax-caption text-ax-paper"><span aria-hidden="true" className="text-ax-alerte">[!] </span>À vérifier : {m.alerte}</p>}
+        {m.alerte && <p className="text-ax-caption text-ax-paper"><IconeAlerte />À vérifier : {m.alerte}</p>}
         <div className="flex flex-wrap items-center gap-x-ax-2 gap-y-0">
           <Tag majuscules={false}>{m.compte_email}</Tag>
           {m.origine === 'regle' && <Tag>Règle</Tag>}
@@ -45,8 +46,8 @@ function Ligne({ m, choisi, onChoisir, onOuvrir, onRegle }) {
           {m.etiquettes.map((e) => <Tag key={e} majuscules={false}>{e}</Tag>)}
           <span className="flex-1" />
           <a href={m.lien_gmail} target="_blank" rel="noopener noreferrer"
-            className="min-h-ax-touch inline-flex items-center text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper">
-            Gmail <span aria-hidden="true">&nbsp;→</span>
+            className="min-h-ax-touch inline-flex items-center text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">
+            Gmail
           </a>
           <BoutonTexte onClick={() => onRegle(m.domaine)}>Règle pour {m.domaine}</BoutonTexte>
         </div>
@@ -160,7 +161,7 @@ export default function Boite() {
         <div role="group" aria-label="Période" className="grid grid-cols-5 md:flex border border-ax-slate rounded-ax-sm md:w-max">
           {PERIODES.map(([j, lib, complet]) => (
             <button key={j} type="button" aria-pressed={filtres.jours === j} aria-label={complet} title={complet} onClick={() => setFiltres((f) => ({ ...f, jours: j }))}
-              className={`min-h-ax-touch px-ax-2 text-ax-caption uppercase whitespace-nowrap transition-colors duration-ax-fast
+              className={`min-h-ax-touch px-ax-2 text-ax-caption whitespace-nowrap transition-colors duration-ax-fast
                 ${filtres.jours === j ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}`}>
               {lib}
             </button>
@@ -190,7 +191,7 @@ export default function Boite() {
                   className={`w-full min-w-0 text-left bg-ax-carbon border rounded-ax-sm p-ax-1 md:p-ax-2 flex flex-col gap-ax-half transition-colors duration-ax-fast
                     ${actif ? 'border-ax-paper' : 'border-ax-iron hover:border-ax-slate'}`}>
                   <span className="text-ax-heading md:text-ax-heading-lg font-bold">{d.par_categorie[cat]}</span>
-                  <span className="text-ax-caption uppercase text-ax-steel truncate">{cat === 'Urgent' && <span aria-hidden="true" className="text-ax-alerte font-bold">[!] </span>}{cat}</span>
+                  <span className="text-ax-caption text-ax-steel truncate">{cat === 'Urgent' && <IconeAlerte className="!w-3.5 !h-3.5" />}{cat}</span>
                 </button>
               </li>
             );

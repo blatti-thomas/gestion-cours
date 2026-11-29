@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { getEtiquettesGmail } from '../../utils/api';
-import { Tag } from '../../ui';
+import { Tag, IconeAlerte, IconeOk } from '../../ui';
 
 // Éléments partagés par les écrans du module Mails.
 
@@ -28,18 +28,18 @@ export function EnTete({ titre, sousTitre, droite }) {
   );
 }
 
-// Remplace les messages « flash » des pages HTML : [✓] succès, [!] erreur
+// Remplace les messages « flash » des pages HTML : icône de succès ou d'erreur
 export function Messages({ messages, onFermer }) {
   if (!messages.length) return null;
   return (
     <ul role="status" className="flex flex-col gap-ax-half">
       {messages.map((m, i) => (
-        <li key={i} className="flex items-start gap-ax-1 bg-ax-carbon border border-ax-iron rounded-ax-sm px-ax-2 py-ax-1 text-ax-body">
-          <span aria-hidden="true" className={m.type === 'erreur' ? 'font-bold text-ax-alerte' : 'text-ax-ok'}>{m.type === 'erreur' ? '[!]' : '[✓]'}</span>
+        <li key={i} className="flex items-start gap-ax-1 bg-ax-carbon border border-ax-iron rounded-ax-md px-ax-2 py-ax-1 text-ax-body">
+          <span className="pt-0.5">{m.type === 'erreur' ? <IconeAlerte /> : <IconeOk />}</span>
           <span className="flex-1">{m.texte}</span>
           {onFermer && (
             <button type="button" onClick={() => onFermer(i)} aria-label="Fermer le message"
-              className="text-ax-alerte hover:text-ax-paper min-w-ax-touch text-ax-heading-sm">×</button>
+              className="text-ax-steel hover:text-ax-paper min-w-ax-touch text-ax-heading-sm">×</button>
           )}
         </li>
       ))}
@@ -69,7 +69,7 @@ export function ListeEtiquettes({ id = 'liste-etiquettes' }) {
 export function BoutonTexte({ children, danger = false, ...props }) {
   return (
     <button type="button" {...props}
-      className={`min-h-ax-touch text-ax-caption uppercase underline underline-offset-4 transition-colors duration-ax-fast disabled:text-ax-steel
+      className={`min-h-ax-touch text-ax-caption underline underline-offset-4 transition-colors duration-ax-fast disabled:text-ax-steel
         ${danger ? 'text-ax-paper font-bold hover:text-ax-fog' : 'text-ax-fog hover:text-ax-paper'}`}>
       {children}
     </button>

@@ -1,3 +1,4 @@
+import { CheckCircle2, Clock, Circle, Eye, EyeOff } from 'lucide-react';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
@@ -21,13 +22,14 @@ import { Matiere, Tag } from '../../ui';
 // renvoyé tel quel) mais ne sont plus affichées. Un calendrier se reconnaît à son nom.
 const COULEUR_PAR_DEFAUT = '#6366f1';
 
-const LIBELLE = 'block text-ax-caption uppercase text-ax-fog mb-ax-half';
-const ACTION = 'min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper transition-colors duration-ax-fast';
+const LIBELLE = 'block text-ax-caption text-ax-fog mb-ax-half';
+const ACTION = 'min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper transition-colors duration-ax-fast';
 
-// Symbole d'une échéance dans le calendrier : [✓] faite, [~] rappel (test, examen), [ ] à rendre
+// Icône d'une échéance dans le calendrier : coche (faite), horloge (rappel : test, examen), cercle (à rendre)
 function symboleTache(t) {
-  if (t.completed) return '[✓]';
-  return getTaskType(t.task_type).reminder ? '[~]' : '[ ]';
+  const p = { 'aria-hidden': true, size: 13, strokeWidth: 2.2, className: 'inline-block align-[-2px] shrink-0' };
+  if (t.completed) return <CheckCircle2 {...p} className={`${p.className} text-ax-ok`} />;
+  return getTaskType(t.task_type).reminder ? <Clock {...p} /> : <Circle {...p} />;
 }
 // Barre Ember : échéance à rendre en retard ou dans moins de 48 h (non faite)
 function tachePrioritaire(t) {
@@ -171,7 +173,7 @@ function CalendarManager({ calendars, onRefresh, addToast }) {
 
           {openSess === cal.id && sessions[cal.id] && (
             <div className="border-t border-ax-iron p-ax-2 flex flex-col gap-ax-1">
-              <p className="text-ax-caption uppercase text-ax-steel">Imports</p>
+              <p className="text-ax-caption text-ax-steel">Imports</p>
               {sessions[cal.id].length === 0
                 ? <p className="text-ax-caption text-ax-steel">Aucun import.</p>
                 : sessions[cal.id].map(s => (
@@ -292,11 +294,11 @@ function PuceTache({ t, className = '', onClick }) {
   const tt = getTaskType(t.task_type);
   return (
     <span onClick={onClick}
-      className={`block truncate text-ax-caption px-ax-half border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-ember' : 'border-l-ax-iron'}
+      className={`block truncate text-ax-caption px-ax-half border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-alerte' : 'border-l-transparent'}
         ${t.completed ? 'text-ax-steel line-through' : 'text-ax-fog'} ${className}`}
       title={`${tt.label}${t.subject ? ` ${t.subject}` : ''} : ${t.title}${t.completed ? ' (terminé)' : ''}`}>
       <span aria-hidden="true">{symboleTache(t)} </span>
-      {t.subject && <span className={`font-bold uppercase ${t.completed ? '' : 'text-ax-paper'}`}>{t.subject} </span>}
+      {t.subject && <span className={`font-bold ${t.completed ? '' : 'text-ax-paper'}`}>{t.subject} </span>}
       {t.title}
     </span>
   );
@@ -351,7 +353,7 @@ function WeekView({ currentDate, events, tasks = [], onEventClick, onSlotClick }
         <div className="border-r border-ax-iron" />
         {days.map(day => (
           <div key={day.toISOString()} className="py-ax-half text-center border-r border-ax-iron last:border-0">
-            <p className="text-ax-caption uppercase text-ax-steel">{format(day, 'EEE', { locale: fr })}</p>
+            <p className="text-ax-caption text-ax-steel">{format(day, 'EEE', { locale: fr })}</p>
             <span className={`text-ax-body inline-flex w-ax-4 h-ax-4 items-center justify-center rounded-full
               ${isToday(day) ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-chalk'}`}>
               {format(day, 'd')}
@@ -456,7 +458,7 @@ function DayView({ currentDate, events, tasks = [], onEventClick, onSlotClick })
       {/* Échéances du jour */}
       {dayTasks.length > 0 && (
         <div className="bg-ax-carbon border-b border-ax-iron flex-shrink-0 px-ax-2 py-ax-1 flex flex-col gap-ax-half">
-          <p className="text-ax-caption uppercase text-ax-steel">Devoirs et évaluations</p>
+          <p className="text-ax-caption text-ax-steel">Devoirs et évaluations</p>
           {dayTasks.map(t => <PuceTache key={t.id} t={t} className="text-ax-body py-ax-half" />)}
         </div>
       )}
@@ -618,7 +620,7 @@ export default function Calendar() {
       <aside className="hidden md:flex md:flex-col w-56 flex-shrink-0 border-r border-ax-iron overflow-hidden">
         <div className="p-ax-2 flex flex-col gap-ax-1 overflow-y-auto flex-1">
           <div className="flex items-center justify-between">
-            <p className="text-ax-caption uppercase text-ax-steel">Calendriers</p>
+            <p className="text-ax-caption text-ax-steel">Calendriers</p>
             <button type="button" onClick={() => setModal('manage')} className={ACTION}>Gérer</button>
           </div>
           <ul className="flex flex-col">
@@ -627,7 +629,7 @@ export default function Calendar() {
                 <button type="button" aria-pressed={!!cal.visible}
                   onClick={() => updateCalendar(cal.id, { ...cal, visible: !cal.visible }).then(fetchCalendars)}
                   className="w-full min-h-ax-touch flex items-center gap-ax-1 text-left hover:text-ax-paper transition-colors duration-ax-fast">
-                  <span aria-hidden="true" className={cal.visible ? 'text-ax-ok' : 'text-ax-steel'}>{cal.visible ? '[✓]' : '[ ]'}</span>
+                  {cal.visible ? <Eye aria-hidden="true" size={16} className="text-ax-ember-texte" /> : <EyeOff aria-hidden="true" size={16} className="text-ax-steel" />}
                   <span className={`text-ax-body flex-1 truncate ${cal.visible ? 'text-ax-paper' : 'text-ax-steel'}`}>{cal.name}</span>
                   <span className="text-ax-caption text-ax-steel">{cal.event_count}</span>
                 </button>
@@ -637,7 +639,7 @@ export default function Calendar() {
         </div>
         <div className="p-ax-2 border-t border-ax-iron flex flex-col gap-ax-half">
           <button type="button" onClick={() => setModal('import')} className={`${ACTION} text-left`}>Importer .ics</button>
-          <a href={exportICS()} download="cours.ics" className={`${ACTION} inline-flex items-center`}>Exporter tout <span aria-hidden="true">&nbsp;→</span></a>
+          <a href={exportICS()} download="cours.ics" className={`${ACTION} inline-flex items-center`}>Exporter tout</a>
         </div>
       </aside>
 
@@ -659,7 +661,7 @@ export default function Calendar() {
                 { id: 'day',   label: 'Jour',  mobileHidden: false },
               ].map(({ id, label, mobileHidden }) => (
                 <button type="button" key={id} onClick={() => setView(id)} aria-pressed={view === id}
-                  className={`min-h-ax-touch px-ax-2 text-ax-caption uppercase transition-colors duration-ax-fast
+                  className={`min-h-ax-touch px-ax-2 text-ax-caption transition-colors duration-ax-fast
                     ${view === id ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}
                     ${mobileHidden ? 'hidden sm:block' : ''}`}>
                   {label}
@@ -680,7 +682,7 @@ export default function Calendar() {
           <div className="bg-ax-carbon border border-ax-iron rounded-ax-sm overflow-hidden flex-1 flex flex-col min-h-0">
             <div className="grid grid-cols-7 border-b border-ax-iron flex-shrink-0">
               {['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(d => (
-                <div key={d} className="py-ax-half text-center text-ax-caption uppercase text-ax-steel">{d}</div>
+                <div key={d} className="py-ax-half text-center text-ax-caption text-ax-steel">{d}</div>
               ))}
             </div>
             <div className="grid grid-cols-7 overflow-y-auto flex-1">
@@ -759,7 +761,7 @@ export default function Calendar() {
             {editingEvent.location && <p className="text-ax-caption text-ax-fog">{editingEvent.location}</p>}
             {editingEvent.import_session_id && !editingEvent.recurrence_group && <Tag>Importé d'un .ics</Tag>}
             <button type="button" onClick={() => handleDelete(editingEvent.id)}
-              className="min-h-ax-touch text-ax-caption uppercase font-bold text-ax-paper underline underline-offset-4 hover:text-ax-fog">
+              className="min-h-ax-touch text-ax-caption font-bold text-ax-paper underline underline-offset-4 hover:text-ax-fog">
               Supprimer cet événement
             </button>
           </div>
@@ -784,18 +786,18 @@ export default function Calendar() {
                     {ev.location && ` · ${ev.location}`}
                   </p>
                 </div>
-                <span className="text-ax-caption text-ax-steel">Modifier <span aria-hidden="true">→</span></span>
+                <span className="text-ax-caption text-ax-steel">Modifier</span>
               </button>
             ))}
 
           {selectedDay && getTasksForDay(selectedDay).length > 0 && (
             <div className="pt-ax-1 flex flex-col gap-ax-1">
-              <p className="text-ax-caption uppercase text-ax-steel">Devoirs et évaluations</p>
+              <p className="text-ax-caption text-ax-steel">Devoirs et évaluations</p>
               {getTasksForDay(selectedDay).map(t => {
                 const tt = getTaskType(t.task_type);
                 return (
                   <div key={t.id}
-                    className={`flex items-center gap-ax-2 p-ax-2 rounded-ax-sm bg-ax-graphite border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-ember' : 'border-l-ax-iron'}`}>
+                    className={`flex items-center gap-ax-2 p-ax-2 rounded-ax-sm bg-ax-graphite border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
                     <span aria-hidden="true" className={t.completed ? 'text-ax-ok' : 'text-ax-fog'}>{symboleTache(t)}</span>
                     <div className="flex-1 min-w-0 flex flex-col gap-ax-half">
                       <Matiere matiere={t.subject} type={tt.label} />

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { effacerDiscussion, envoyerQuestion, getDiscussion } from '../../utils/api';
 import { Button, Tag } from '../../ui';
 import { EnTete, Messages, erreurDe, useMessages } from './commun';
+import { IconeAlerte } from '../../ui';
 
 // Discuter : Qwen cherche dans l'archive msgvault et répond en citant les mails.
 // Même flux NDJSON que la page de l'outil (étapes, sources, texte, erreur, fin), lu au fil de l'eau.
@@ -119,7 +120,7 @@ export default function Discuter() {
               {m.etape && <span className="text-ax-caption text-ax-steel">{m.etape.toLowerCase()}</span>}
             </div>
             {m.contenu && <p className="text-ax-body"><Texte texte={m.contenu} sources={m.sources || []} /></p>}
-            {m.erreur && <p className="text-ax-body"><span aria-hidden="true" className="text-ax-alerte">[!] </span>{m.erreur}</p>}
+            {m.erreur && <p className="text-ax-body"><IconeAlerte />{m.erreur}</p>}
             <Sources sources={m.sources} recherche={m.recherche} />
           </div>
         )))}
@@ -128,7 +129,7 @@ export default function Discuter() {
 
       {fil.length === 0 && (
         <section className="flex flex-col gap-ax-1">
-          <h2 className="text-ax-caption uppercase text-ax-steel">Pour commencer</h2>
+          <h2 className="text-ax-caption text-ax-steel">Pour commencer</h2>
           <div className="flex flex-wrap gap-ax-1">
             {EXEMPLES.map((q) => <Button key={q} taille="compact" fleche={false} onClick={() => envoyer(q)}>{q}</Button>)}
           </div>

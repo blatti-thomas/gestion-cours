@@ -3,6 +3,7 @@ import { getMail } from '../../utils/api';
 import { Button, Etat, LienFleche, Tag } from '../../ui';
 import { erreurDe, heure } from './commun';
 import Ranger from './Ranger';
+import { IconeAlerte, IconeOk } from '../../ui';
 
 // Visionneuse d'un mail.
 // Le HTML arrive déjà nettoyé par le serveur (nh3) et embarque sa propre politique CSP.
@@ -74,15 +75,15 @@ export default function Visionneuse({ mailId, onFermer, categories = [], onRange
               onFait={(message, erreurs) => { setRetour({ message, erreurs }); if (message) onRange?.(); }} />
             {retour && (
               <p role="status" className="text-ax-caption">
-                {retour.message && <span className="text-ax-fog"><span aria-hidden="true" className="text-ax-ok">[✓] </span>{retour.message} </span>}
-                {retour.erreurs.map((e) => <span key={e} className="font-bold"><span aria-hidden="true" className="text-ax-alerte">[!] </span>{e} </span>)}
+                {retour.message && <span className="text-ax-fog"><IconeOk />{retour.message} </span>}
+                {retour.erreurs.map((e) => <span key={e} className="font-bold"><IconeAlerte />{e} </span>)}
               </p>
             )}
           </div>
         )}
 
         <div className="flex-1 min-h-0">
-          {etat.erreur && <p className="p-ax-2 text-ax-body"><span aria-hidden="true" className="text-ax-alerte">[!] </span>{etat.erreur}</p>}
+          {etat.erreur && <p className="p-ax-2 text-ax-body"><IconeAlerte />{etat.erreur}</p>}
           {etat.document && (
             <iframe
               title={`Contenu du mail : ${m?.objet || ''}`}

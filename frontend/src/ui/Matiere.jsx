@@ -1,15 +1,13 @@
 import React from 'react';
 
-// Repère d'une échéance : la matière d'abord (mono gras, Paper, capitales), puis le type
-// (Fog). Plus visible qu'un Tag Steel, pour trouver d'un coup d'œil la branche d'un test
-// ou d'un devoir. Sans matière, on affiche seulement le type.
+// Repère d'une échéance : la matière (texte appuyé) puis le type (texte secondaire).
 export default function Matiere({ matiere, type, className = '' }) {
   if (!matiere && !type) return null;
   return (
-    <span className={`font-ax-mono text-ax-caption uppercase min-w-0 break-words ${className}`}>
-      {matiere && <span className="font-bold text-ax-paper">{matiere}</span>}
+    <span className={`text-ax-small min-w-0 break-words ${className}`}>
+      {matiere && <span className="font-semibold text-ax-chalk">{matiere}</span>}
       {matiere && type && <span className="text-ax-steel"> · </span>}
-      {type && <span className="text-ax-fog">{type}</span>}
+      {type && <span className="text-ax-steel">{type}</span>}
     </span>
   );
 }

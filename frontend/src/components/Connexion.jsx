@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { seConnecter } from '../utils/api';
 import { Button, Logo, Saisie } from '../ui';
+import { IconeAlerte } from '../ui';
 
 // Écran de connexion unique (cours + mails). Intégré au SPA, sans redirection :
 // la PWA installée sur iPhone reste en mode « application » pendant la connexion.
@@ -36,7 +37,7 @@ export default function Connexion({ onConnecte, nonConfigure = false }) {
 
         {nonConfigure ? (
           <p className="text-ax-body text-ax-paper">
-            <span aria-hidden="true" className="text-ax-alerte">[!] </span>Aucun mot de passe n'est encore défini sur le serveur.
+            <IconeAlerte />Aucun mot de passe n'est encore défini sur le serveur.
             Lance <span className="text-ax-fog">scripts/mot-de-passe.sh</span> sur le serveur.
           </p>
         ) : (

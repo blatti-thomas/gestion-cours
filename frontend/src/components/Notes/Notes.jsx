@@ -7,7 +7,7 @@ import { Tag } from '../../ui';
 // Axiom : les notes n'ont plus de couleur de fond. Le champ « color » reste en base et est
 // renvoyé tel quel à l'enregistrement (aucune donnée perdue), il n'est simplement plus affiché.
 
-const ACTION = 'min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper transition-colors duration-ax-fast';
+const ACTION = 'min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper transition-colors duration-ax-fast';
 
 // ─── Carte aperçu ─────────────────────────────────────────────────────────────
 function NoteCard({ note, onView, onEdit, onDelete, onTogglePin }) {
@@ -111,7 +111,7 @@ function NoteEditor({ note, onSave, onCancel }) {
         <div className="flex items-center gap-ax-3 px-ax-2 border-b border-ax-iron">
           {[[false, 'Éditer'], [true, 'Aperçu']].map(([val, lib]) => (
             <button type="button" key={lib} onClick={() => setPreview(val)} aria-current={preview === val ? 'true' : undefined}
-              className={`min-h-ax-touch text-ax-caption uppercase border-b transition-colors duration-ax-fast
+              className={`min-h-ax-touch text-ax-caption border-b transition-colors duration-ax-fast
                 ${preview === val ? 'border-ax-paper text-ax-paper' : 'border-transparent text-ax-fog hover:text-ax-paper'}`}>
               {lib}
             </button>
@@ -239,14 +239,14 @@ export default function Notes() {
 
       {pinned.length > 0 && (
         <section className="flex flex-col gap-ax-1" aria-labelledby="notes-epinglees">
-          <h2 id="notes-epinglees" className="text-ax-caption uppercase text-ax-steel">Épinglées</h2>
+          <h2 id="notes-epinglees" className="text-ax-caption text-ax-steel">Épinglées</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-ax-2">{pinned.map(carte)}</div>
         </section>
       )}
 
       {rest.length > 0 && (
         <section className="flex flex-col gap-ax-1" aria-label="Autres notes">
-          {pinned.length > 0 && <h2 className="text-ax-caption uppercase text-ax-steel">Autres notes</h2>}
+          {pinned.length > 0 && <h2 className="text-ax-caption text-ax-steel">Autres notes</h2>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-ax-2">{rest.map(carte)}</div>
         </section>
       )}

@@ -1,3 +1,4 @@
+import { CheckCircle2, Circle } from 'lucide-react';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { getTasks, createTask, updateTask, toggleTask, deleteTask, getEvents } from '../../utils/api';
 import useStore from '../../store/useStore';
@@ -12,7 +13,7 @@ import { fr } from 'date-fns/locale';
 import { Etat, Matiere, Tag } from '../../ui';
 
 // Axiom : plus de couleur par priorité ni par type. Le type et la priorité sont des tags ;
-// l'urgence (en retard, moins de 48 h) est la barre Ember de 2 px et le symbole [!].
+// l'urgence (en retard, moins de 48 h) est une barre orange de 2 px.
 const PRIORITIES = [
   { value: 'high',   label: 'Haute' },
   { value: 'medium', label: 'Moyenne' },
@@ -33,7 +34,7 @@ export function getTaskType(v) { return TASK_TYPES.find(t => t.value === v) || T
 export function isReminderType(v) { return !!getTaskType(v).reminder; }
 function getPriority(p) { return PRIORITIES.find(x => x.value === p) || PRIORITIES[1]; }
 
-const LIBELLE = 'block text-ax-caption uppercase text-ax-fog mb-ax-half';
+const LIBELLE = 'block text-ax-caption text-ax-fog mb-ax-half';
 
 // Colonnes de la page Devoirs (les identifiants de type en base ne changent pas)
 const COLONNES = [
@@ -42,9 +43,9 @@ const COLONNES = [
   { id: 'labos',   titre: 'Labos',   types: ['labo'] },
 ];
 
-const ACTION_CARTE = 'min-h-ax-touch text-ax-caption uppercase text-ax-fog underline underline-offset-4 hover:text-ax-paper';
+const ACTION_CARTE = 'min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper';
 
-// Une échéance : case [ ] / [✓], titre, notes, tags, date ; actions sur une ligne à part,
+// Une échéance : case ronde (cochée ou non), titre, notes, tags, date ; actions sur une ligne à part,
 // à droite, pour laisser toute la largeur au titre (colonnes étroites, téléphone).
 function CarteTache({ task, now, typeVisible, onToggle, onModifier, onSupprimer }) {
   const prio    = getPriority(task.priority);
@@ -54,11 +55,11 @@ function CarteTache({ task, now, typeVisible, onToggle, onModifier, onSupprimer 
   const bientot = !task.completed && minutes !== null && minutes >= 0 && minutes < 48 * 60;
   return (
     <li className={`flex items-start gap-ax-1 bg-ax-graphite rounded-ax-sm border-l-ax-bar py-ax-1 pr-ax-2
-        ${overdue || bientot ? 'border-l-ax-ember' : 'border-l-ax-iron'}`}>
+        ${overdue || bientot ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
       <button type="button" onClick={() => onToggle(task.id)}
         aria-label={task.completed ? `Marquer « ${task.title} » comme à faire` : `Marquer « ${task.title} » comme fait`}
-        className={`min-w-ax-touch min-h-ax-touch flex-shrink-0 font-bold transition-colors duration-ax-fast ${task.completed ? 'text-ax-ok' : 'text-ax-fog hover:text-ax-paper'}`}>
-        {task.completed ? '[✓]' : '[ ]'}
+        className={`min-w-ax-touch min-h-ax-touch flex-shrink-0 flex items-center justify-center transition-colors duration-ax-fast ${task.completed ? 'text-ax-ok' : 'text-ax-pewter hover:text-ax-ember'}`}>
+        {task.completed ? <CheckCircle2 aria-hidden="true" size={22} /> : <Circle aria-hidden="true" size={22} />}
       </button>
       <div className="flex-1 min-w-0 flex flex-col gap-ax-half pt-ax-1">
         {(task.subject || typeVisible) && (
@@ -190,7 +191,7 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
       {/* Heure */}
       {selectedDate && (
         <div className="flex items-center gap-ax-2 px-ax-2 bg-ax-graphite border border-ax-iron rounded-ax-sm">
-          <label htmlFor="heure-echeance" className="text-ax-caption uppercase text-ax-fog flex-shrink-0">{reminder ? 'Heure' : 'Heure limite'}</label>
+          <label htmlFor="heure-echeance" className="text-ax-caption text-ax-fog flex-shrink-0">{reminder ? 'Heure' : 'Heure limite'}</label>
           <input id="heure-echeance" type="time" value={value ? value.slice(11, 16) : '08:00'}
             onChange={e => setTime(e.target.value)}
             className="bg-transparent border-0 text-ax-body text-ax-paper min-h-ax-touch focus:outline-none flex-1 cursor-pointer" />
@@ -200,7 +201,7 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
       {/* Cours du jour */}
       {selectedDate && (
         <div className="flex flex-col gap-ax-1">
-          <p className="text-ax-caption uppercase text-ax-steel">
+          <p className="text-ax-caption text-ax-steel">
             Cours le {format(selectedDate, 'EEEE d MMM', { locale: fr })}
           </p>
           {loadingEvt ? (
@@ -219,7 +220,7 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
                       {ev.location && <> · {ev.location}</>}
                     </p>
                   </div>
-                  <span className="text-ax-caption text-ax-fog whitespace-nowrap">Caler sur {format(parseISO(ev.start_date), 'HH:mm')} <span aria-hidden="true">→</span></span>
+                  <span className="text-ax-caption text-ax-fog whitespace-nowrap">Caler sur {format(parseISO(ev.start_date), 'HH:mm')}</span>
                 </button>
               ))}
               <p className="text-ax-caption text-ax-steel">
@@ -404,7 +405,7 @@ export default function Tasks() {
           return (
             <button type="button" key={value} aria-pressed={actif}
               onClick={() => setFilter(f => ({ ...f, task_type: f.task_type === value ? '' : value }))}
-              className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption uppercase transition-colors duration-ax-fast
+              className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption transition-colors duration-ax-fast
                 ${actif ? 'border-ax-paper text-ax-paper font-bold' : 'border-ax-iron text-ax-fog hover:border-ax-slate'}`}>
               {count} {label}{count > 1 ? 's' : ''}
             </button>
@@ -420,7 +421,7 @@ export default function Tasks() {
             return (
               <button type="button" key={nom} aria-pressed={actif} title={detail}
                 onClick={() => setFilter(f => ({ ...f, subject: f.subject === nom ? '' : nom }))}
-                className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption uppercase transition-colors duration-ax-fast
+                className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption transition-colors duration-ax-fast
                   ${actif ? 'border-ax-paper text-ax-paper' : 'border-ax-iron text-ax-fog hover:border-ax-slate'}`}>
                 <span className="font-bold text-ax-paper">{nom}</span> {total}
                 <span className="ax-sr-only">, {detail}</span>
@@ -435,7 +436,7 @@ export default function Tasks() {
         <div className="grid grid-cols-3 border border-ax-slate rounded-ax-sm md:w-max" role="group" aria-label="État">
           {[['false', 'En cours'], ['true', 'Terminés'], ['', 'Tous']].map(([v, l]) => (
             <button type="button" key={v} aria-pressed={filter.completed === v} onClick={() => setFilter(f => ({ ...f, completed: v }))}
-              className={`min-h-ax-touch px-ax-2 text-ax-caption uppercase whitespace-nowrap transition-colors duration-ax-fast
+              className={`min-h-ax-touch px-ax-2 text-ax-caption whitespace-nowrap transition-colors duration-ax-fast
                 ${filter.completed === v ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}`}>
               {l}
             </button>
@@ -443,7 +444,7 @@ export default function Tasks() {
         </div>
         <div className="grid grid-cols-2 gap-ax-2 md:flex-1 md:max-w-xl">
           <div className="flex flex-col gap-ax-half min-w-0">
-            <label className="text-ax-caption uppercase text-ax-fog" htmlFor="filtre-matiere">Matière</label>
+            <label className="text-ax-caption text-ax-fog" htmlFor="filtre-matiere">Matière</label>
             <select id="filtre-matiere" className="input min-h-ax-touch"
               value={filter.subject} onChange={e => setFilter(f => ({ ...f, subject: e.target.value }))}>
               <option value="">Toutes</option>
@@ -451,7 +452,7 @@ export default function Tasks() {
             </select>
           </div>
           <div className="flex flex-col gap-ax-half min-w-0">
-            <label className="text-ax-caption uppercase text-ax-fog" htmlFor="filtre-priorite">Priorité</label>
+            <label className="text-ax-caption text-ax-fog" htmlFor="filtre-priorite">Priorité</label>
             <select id="filtre-priorite" className="input min-h-ax-touch"
               value={filter.priority} onChange={e => setFilter(f => ({ ...f, priority: e.target.value }))}>
               <option value="">Toutes</option>

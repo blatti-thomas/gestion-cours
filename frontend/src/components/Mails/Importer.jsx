@@ -1,7 +1,9 @@
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { getImport, importerLot } from '../../utils/api';
 import { Button, MonoTable } from '../../ui';
 import { BoutonTexte, erreurDe } from './commun';
+import { IconeAlerte, IconeOk } from '../../ui';
 
 // Import des anciens mails encore dans la boîte de réception Gmail, compte par compte.
 // Sans Qwen : objet, expéditeur et date seulement, classés « À trier », règles appliquées.
@@ -17,7 +19,7 @@ export default function Importer({ onFermer, onFait }) {
     setChargement('Lecture des boîtes Gmail…');
     getImport()
       .then((r) => { setEtat(r.data); setChargement(''); })
-      .catch((err) => setChargement(`[!] ${erreurDe(err)}`));
+      .catch((err) => setChargement(erreurDe(err)));
   };
   useEffect(charger, []);
 
@@ -59,7 +61,7 @@ export default function Importer({ onFermer, onFait }) {
     {
       cle: 'action', titre: '', rendu: (c) => (c.a_importer > 0
         ? <Button taille="compact" fleche={false} disabled={!!enCours} onClick={() => importer(c)}>Importer</Button>
-        : <span className="text-ax-steel"><span aria-hidden="true" className="text-ax-ok">[✓]</span> à jour</span>),
+        : <span className="text-ax-steel"><IconeOk />à jour</span>),
     },
   ];
 
@@ -79,13 +81,13 @@ export default function Importer({ onFermer, onFait }) {
       </div>
 
       {chargement && <p className="text-ax-caption text-ax-steel">{chargement}</p>}
-      {etat?.erreurs.map((e) => <p key={e} className="text-ax-caption text-ax-paper"><span aria-hidden="true" className="text-ax-alerte">[!] </span>{e}</p>)}
+      {etat?.erreurs.map((e) => <p key={e} className="text-ax-caption text-ax-paper"><IconeAlerte />{e}</p>)}
       {etat && <MonoTable colonnes={colonnes} lignes={etat.comptes} cleLigne="email" legende="Anciens mails par compte" vide="Aucun compte." />}
 
       {enCours && (
         <div className="flex flex-col gap-ax-1">
           <div className="flex flex-wrap items-baseline gap-x-ax-2">
-            <span className="text-ax-body"><span aria-hidden="true">[~] </span>{enCours.compte} : {enCours.faits} / {enCours.total}</span>
+            <span className="text-ax-body"><Loader2 aria-hidden="true" size={16} className="inline-block align-[-3px] mr-1 animate-spin" />{enCours.compte} : {enCours.faits} / {enCours.total}</span>
             <BoutonTexte onClick={() => { arret.current = true; }}>Arrêter après ce lot</BoutonTexte>
           </div>
           <div role="progressbar" aria-label={`Import ${enCours.compte}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pourcent}

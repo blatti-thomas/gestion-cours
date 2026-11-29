@@ -1,11 +1,11 @@
 import React, { useId } from 'react';
 
-// Champs de formulaire Axiom : fond Carbon, bordure Slate, 2 px d'arrondi,
-// 16 px de texte (évite le zoom automatique d'iOS). Erreur signalée par [!], sans couleur.
+// Champs de formulaire : surface, bordure fine, 8 px d'arrondi, 16 px de texte
+// (évite le zoom automatique d'iOS). Erreur : bordure et message d'alerte.
 const CHAMP = 'w-full bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-2 py-ax-1 min-h-ax-touch '
-  + 'font-ax-mono text-ax-input text-ax-paper placeholder:text-ax-steel '
-  + 'focus:border-ax-chalk focus:outline-none transition-colors duration-ax-fast '
-  + 'disabled:text-ax-steel disabled:border-ax-iron aria-[invalid=true]:border-ax-paper';
+  + 'text-ax-input text-ax-paper placeholder:text-ax-steel '
+  + 'focus:border-ax-ember focus:ring-2 focus:ring-accent/20 focus:outline-none transition-colors duration-ax-fast '
+  + 'disabled:opacity-60 aria-[invalid=true]:border-ax-alerte';
 
 export function Champ({ libelle, aide, erreur, enfant }) {
   const id = useId();
@@ -14,12 +14,12 @@ export function Champ({ libelle, aide, erreur, enfant }) {
   const decrit = [aide && idAide, erreur && idErreur].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-ax-half">
-      <label htmlFor={id} className="text-ax-caption uppercase text-ax-fog">{libelle}</label>
+      <label htmlFor={id} className="text-ax-small font-medium text-ax-chalk">{libelle}</label>
       {enfant({ id, 'aria-describedby': decrit, 'aria-invalid': erreur ? true : undefined, className: CHAMP })}
-      {aide && <p id={idAide} className="text-ax-caption text-ax-ash">{aide}</p>}
+      {aide && <p id={idAide} className="text-ax-caption text-ax-steel">{aide}</p>}
       {erreur && (
-        <p id={idErreur} className="text-ax-caption text-ax-paper">
-          <span aria-hidden="true" className="text-ax-alerte">[!] </span>{erreur}
+        <p id={idErreur} className="text-ax-caption text-ax-alerte-texte">
+          {erreur}
         </p>
       )}
     </div>
@@ -41,12 +41,12 @@ export function Liste({ libelle, aide, erreur, children, ...props }) {
   );
 }
 
-// Case à cocher : contrôle natif, coche Paper
+// Case à cocher (style dans axiom.css)
 export function Case({ libelle, ...props }) {
   const id = useId();
   return (
     <div className="flex items-center gap-ax-1 min-h-ax-touch">
-      <input id={id} type="checkbox" className="accent-ax-paper w-ax-2 h-ax-2" {...props} />
+      <input id={id} type="checkbox" {...props} />
       <label htmlFor={id} className="text-ax-body text-ax-paper">{libelle}</label>
     </div>
   );
