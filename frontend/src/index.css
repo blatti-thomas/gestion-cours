@@ -1,43 +1,61 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
 @import './styles/tokens.css';
 
 /* Thème sombre : classe .dark sur <html> (src/lib/theme.js) */
 @custom-variant dark (&:is(.dark *));
 
-/* ─── Variables shadcn/ui, dérivées des rôles de tokens.css ───────────────── */
+/* ─── Thème « neutral » de shadcn/ui (https://ui.shadcn.com/docs/theming) ──── */
 :root {
-  --radius: 0.75rem;
-  --background: var(--color-void);
-  --foreground: var(--color-paper);
-  --card: var(--color-carbon);
-  --card-foreground: var(--color-paper);
-  --popover: var(--color-carbon);
-  --popover-foreground: var(--color-paper);
-  --primary: var(--color-ember);
-  --primary-foreground: var(--color-sur-ember);
-  --secondary: var(--color-graphite);
-  --secondary-foreground: var(--color-paper);
-  --muted: var(--color-graphite);
-  --muted-foreground: var(--color-steel);
-  --accent: var(--color-graphite);
-  --accent-foreground: var(--color-paper);
-  --destructive: var(--color-alerte);
-  --destructive-foreground: var(--color-sur-ember);
-  --border: var(--color-iron);
-  --input: var(--color-slate);
-  --ring: var(--color-ember);
-  --success: var(--color-ok);
-  --warning: var(--color-alerte);
-  --warning-soft: var(--color-alerte-soft);
-  --warning-foreground: var(--color-alerte-texte);
-  --primary-soft: var(--color-ember-soft);
-  --primary-soft-foreground: var(--color-ember-texte);
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --primary-soft: var(--accent);
+  --primary-soft-foreground: var(--accent-foreground);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -101,8 +119,6 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-size: var(--text-body);
-    line-height: var(--leading-body);
   }
   button, [role="button"] {
     cursor: pointer;

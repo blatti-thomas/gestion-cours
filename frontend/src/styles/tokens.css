@@ -1,166 +1,25 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Jetons de design (source unique). Tailwind et les composants lisent ces variables.
-
-   Les noms de couleurs suivent les niveaux d'interface, du fond vers le texte :
-     void      fond de page
-     carbon    surface (cartes, navigation, champs)
-     graphite  surface encastrée ou survolée
-     iron      séparateurs
-     slate     bordures de champs et de boutons
-     pewter    bordures appuyées
-     steel     texte tertiaire (horodatages, aides)
-     ash       annotations
-     fog       texte secondaire
-     chalk     texte appuyé
-     paper     texte principal
-     ember     accent (action primaire, élément actif, priorité)
-     ok / alerte  états réussi / urgent
-   Thème clair par défaut ; thème sombre par la classe .dark sur <html> (voir Réglages).
-   Les variables shadcn/ui (--background, --primary…) sont dérivées de ces rôles dans index.css.
+   Jetons propres à l'app (mise en page et couleurs de statut).
+   Les couleurs d'interface sont celles du thème « neutral » de shadcn/ui, dans index.css.
    ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
-
-  --color-void:     #f6f6f7;
-  --color-carbon:   #ffffff;
-  --color-graphite: #f1f1f3;
-  --color-iron:     #e4e4e7;
-  --color-slate:    #d4d4d8;
-  --color-pewter:   #a1a1aa;
-  --color-steel:    #6b6b74;
-  --color-ash:      #5f5f68;
-  --color-fog:      #52525b;
-  --color-chalk:    #3f3f46;
-  --color-paper:    #18181b;
-  --color-ember:    #2563eb;
-  --color-ember-press: #1d4ed8;
-  --color-ember-soft:  #eff4ff;
-  --color-ember-texte: #1d4ed8;
-  --color-sur-ember:   #ffffff;
-  --color-ok:       #15803d;
-  --color-alerte:   #c2410c;
-  --color-alerte-soft: #fff1e6;
-  --color-alerte-texte: #9a3412;
-
-  --rgb-void: 246 246 247;
-  --rgb-carbon: 255 255 255;
-  --rgb-graphite: 241 241 243;
-  --rgb-iron: 228 228 231;
-  --rgb-slate: 212 212 216;
-  --rgb-pewter: 161 161 170;
-  --rgb-steel: 107 107 116;
-  --rgb-ash: 95 95 104;
-  --rgb-fog: 82 82 91;
-  --rgb-chalk: 63 63 70;
-  --rgb-paper: 24 24 27;
-  --rgb-ok: 21 128 61;
-  --rgb-alerte: 194 65 12;
-  --rgb-ombre: 24 24 27;
-  --rgb-ember: 37 99 235;  /* même accent dans les deux thèmes */
-
-  /* Typographie */
-  --ax-weight-regular: 400;
-  --ax-weight-medium: 500;
-  --ax-weight-bold: 600;
-
-  --text-caption:    12px;  --leading-caption:    1.5;
-  --text-small:      13px;  --leading-small:      1.5;
-  --text-body:       15px;  --leading-body:       1.55;
-  --text-input:      16px;  --leading-input:      1.5;   /* ≥ 16 px : pas de zoom iOS */
-  --text-button:     15px;  --leading-button:     1.4;
-  --text-heading-sm: 17px;  --leading-heading-sm: 1.4;
-  --text-heading:    20px;  --leading-heading:    1.35;
-  --text-heading-lg: 26px;  --leading-heading-lg: 1.25;
-  --text-display:    30px;  --leading-display:    1.2;
-
-  /* Espacement : unité de base 8 px */
-  --space-0:  0px;
-  --space-half: 4px;
-  --space-1:  8px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 32px;
-  --space-5: 40px;
-  --space-6: 48px;
-  --space-8: 64px;
-  --space-10: 80px;
-  --space-12: 96px;
-
-  /* Mise en page */
-  --layout-max:     1120px;
-  --gutter:         16px;
-  --section-gap:    32px;
-  --card-padding:   20px;
-  --card-padding-compact: 16px;
-  --element-gap:    16px;
-  --nav-top-height: 56px;
-  --nav-side-width: 232px;
+  --text-input: 16px;          /* ≥ 16 px : pas de zoom iOS au focus */
   --nav-bottom-height: 60px;
-  --nav-bottom-inset: 8px;
-  --button-padding-y: 10px;
-  --button-padding-x: 16px;
-  --touch-target:   44px;
-  --hairline:       1px;
-  --accent-bar:     2px;
-  --checkbox-size:  20px;
-  --checkbox-border: 1.5px;
+  --nav-side-width: 232px;
 
-  /* Formes */
-  --ax-radius-xs:   6px;
-  --ax-radius-sm:   8px;      /* boutons, champs */
-  --ax-radius-md:   12px;     /* cartes, panneaux */
-  --ax-radius-lg:   16px;     /* fenêtres */
-  --ax-radius-pill: 9999px;
-
-  /* Ombres discrètes */
-  --ax-shadow-hairline: 0 1px 2px 0 rgb(var(--rgb-ombre) / 0.05);
-  --ax-shadow-pop:      0 12px 32px -8px rgb(var(--rgb-ombre) / 0.18);
-
-  /* Log-bars */
-  --logbar-width: 8px;
-  --logbar-gap:   4px;
-  --logbar-height: 48px;
-
-  --duration-fast: 120ms;
+  /* Statuts (absents du thème shadcn) */
+  --success: #15803d;
+  --warning: #c2410c;
+  --warning-soft: #fff1e6;
+  --warning-foreground: #9a3412;
 }
 
-/* Thème sombre : mêmes rôles, autres valeurs. La classe .dark est posée sur <html>
-   par index.html et src/lib/theme.js (choix manuel ou réglage du système). */
 .dark {
   color-scheme: dark;
-  --color-void:     #0f0f11;
-  --color-carbon:   #18181b;
-  --color-graphite: #222226;
-  --color-iron:     #2c2c31;
-  --color-slate:    #3d3d44;
-  --color-pewter:   #55555e;
-  --color-steel:    #8e8e98;
-  --color-ash:      #a1a1aa;
-  --color-fog:      #b4b4bc;
-  --color-chalk:    #d4d4d8;
-  --color-paper:    #f4f4f5;
-  --color-ember:    #2563eb;
-  --color-ember-press: #1d4ed8;
-  --color-ember-soft:  #172554;
-  --color-ember-texte: #93c5fd;
-  --color-sur-ember:   #ffffff;
-  --color-ok:       #4ade80;
-  --color-alerte:   #fb923c;
-  --color-alerte-soft: #3b1d0e;
-  --color-alerte-texte: #fdba74;
-  --rgb-void: 15 15 17;
-  --rgb-carbon: 24 24 27;
-  --rgb-graphite: 34 34 38;
-  --rgb-iron: 44 44 49;
-  --rgb-slate: 61 61 68;
-  --rgb-pewter: 85 85 94;
-  --rgb-steel: 142 142 152;
-  --rgb-ash: 161 161 170;
-  --rgb-fog: 180 180 188;
-  --rgb-chalk: 212 212 216;
-  --rgb-paper: 244 244 245;
-  --rgb-ok: 74 222 128;
-  --rgb-alerte: 251 146 60;
-  --rgb-ombre: 0 0 0;
+  --success: #4ade80;
+  --warning: #fb923c;
+  --warning-soft: #3b1d0e;
+  --warning-foreground: #fdba74;
 }
