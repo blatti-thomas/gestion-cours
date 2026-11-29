@@ -142,7 +142,7 @@ export default function Files() {
         onClick={() => fileInputRef.current?.click()}
         className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all
           ${dragOver
-            ? 'border-accent bg-accent/10 text-accent-light'
+            ? 'border-ax-ember bg-ax-ember/10 text-ax-ember-texte'
             : 'border-slate-600 text-slate-500 hover:border-slate-500 hover:text-slate-400'
           }`}
       >
@@ -154,7 +154,7 @@ export default function Files() {
       {/* Files grid */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-ax-ember border-t-transparent rounded-full animate-spin" />
         </div>
       ) : files.length === 0 ? (
         <div className="card flex flex-col items-center py-12 text-slate-500 gap-2">
@@ -173,7 +173,7 @@ export default function Files() {
                   </p>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     {file.subject && (
-                      <span className="badge bg-accent/20 text-accent-light border border-accent/30">
+                      <span className="badge bg-ax-ember/20 text-ax-ember-texte border border-ax-ember/30">
                         {file.subject}
                       </span>
                     )}

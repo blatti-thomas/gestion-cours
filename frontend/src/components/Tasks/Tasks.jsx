@@ -1,5 +1,7 @@
-import { CheckCircle2, Circle } from 'lucide-react';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import {
+  AlertCircle, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Circle, ClipboardList, Clock, Pencil, Plus, Trash2,
+} from 'lucide-react';
 import { getTasks, createTask, updateTask, toggleTask, deleteTask, getEvents } from '../../utils/api';
 import useStore from '../../store/useStore';
 import Modal from '../Modal';
@@ -10,10 +12,16 @@ import {
   addMonths, subMonths, isSameMonth, isToday, differenceInMinutes,
 } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Etat, Matiere, Tag } from '../../ui';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+import Page, { MenuSecondaire, Vide } from '../app/Page';
+import { Champ, Puce, Puces, Segment, SelectNatif } from '../app/Champs';
+import { cn } from '@/lib/utils';
 
-// Axiom : plus de couleur par priorité ni par type. Le type et la priorité sont des tags ;
-// l'urgence (en retard, moins de 48 h) est une barre orange de 2 px.
+// Priorité et type sont des badges ; l'urgence (en retard, moins de 48 h) est signalée en orange.
 const PRIORITIES = [
   { value: 'high',   label: 'Haute' },
   { value: 'medium', label: 'Moyenne' },
@@ -34,8 +42,6 @@ export function getTaskType(v) { return TASK_TYPES.find(t => t.value === v) || T
 export function isReminderType(v) { return !!getTaskType(v).reminder; }
 function getPriority(p) { return PRIORITIES.find(x => x.value === p) || PRIORITIES[1]; }
 
-const LIBELLE = 'block text-ax-caption text-ax-fog mb-ax-half';
-
 // Colonnes de la page Devoirs (les identifiants de type en base ne changent pas)
 const COLONNES = [
   { id: 'tests',   titre: 'Tests',   types: ['test', 'examen'] },
@@ -43,45 +49,49 @@ const COLONNES = [
   { id: 'labos',   titre: 'Labos',   types: ['labo'] },
 ];
 
-const ACTION_CARTE = 'min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper';
-
-// Une échéance : case ronde (cochée ou non), titre, notes, tags, date ; actions sur une ligne à part,
-// à droite, pour laisser toute la largeur au titre (colonnes étroites, téléphone).
+// Une échéance : case ronde, matière, titre, notes, badges, date ; menu « ⋯ » (modifier, supprimer).
 function CarteTache({ task, now, typeVisible, onToggle, onModifier, onSupprimer }) {
   const prio    = getPriority(task.priority);
   const tType   = getTaskType(task.task_type);
   const overdue = task.due_date && !task.completed && !tType.reminder && isPast(parseISO(task.due_date));
   const minutes = task.due_date ? differenceInMinutes(parseISO(task.due_date), now) : null;
   const bientot = !task.completed && minutes !== null && minutes >= 0 && minutes < 48 * 60;
+  const urgent = overdue || bientot;
   return (
-    <li className={`flex items-start gap-ax-1 bg-ax-graphite rounded-ax-sm border-l-ax-bar py-ax-1 pr-ax-2
-        ${overdue || bientot ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
+    <li className={cn('flex items-start gap-1 rounded-xl border bg-card p-2 pr-1 shadow-xs',
+      urgent && 'border-warning/50')}>
       <button type="button" onClick={() => onToggle(task.id)}
         aria-label={task.completed ? `Marquer « ${task.title} » comme à faire` : `Marquer « ${task.title} » comme fait`}
-        className={`min-w-ax-touch min-h-ax-touch flex-shrink-0 flex items-center justify-center transition-colors duration-ax-fast ${task.completed ? 'text-ax-ok' : 'text-ax-pewter hover:text-ax-ember'}`}>
-        {task.completed ? <CheckCircle2 aria-hidden="true" size={22} /> : <Circle aria-hidden="true" size={22} />}
+        className={cn('size-10 shrink-0 flex items-center justify-center rounded-full transition-colors',
+          task.completed ? 'text-success' : 'text-muted-foreground/60 hover:text-primary')}>
+        {task.completed ? <CheckCircle2 aria-hidden="true" className="size-[22px]" /> : <Circle aria-hidden="true" className="size-[22px]" />}
       </button>
-      <div className="flex-1 min-w-0 flex flex-col gap-ax-half pt-ax-1">
+      <div className="flex-1 min-w-0 flex flex-col gap-1 py-2">
         {(task.subject || typeVisible) && (
-          <Matiere matiere={task.subject} type={typeVisible ? tType.label : null}
-            className={task.completed ? 'opacity-60' : ''} />
+          <p className={cn('text-xs text-muted-foreground', task.completed && 'opacity-60')}>
+            {task.subject && <span className="font-semibold text-foreground/80">{task.subject}</span>}
+            {task.subject && typeVisible && ' · '}
+            {typeVisible && tType.label}
+          </p>
         )}
-        <p className={`text-ax-body break-words ${task.completed ? 'line-through text-ax-steel' : 'text-ax-paper'}`}>{task.title}</p>
-        {task.description && <p className="text-ax-caption text-ax-fog line-clamp-2 break-words">{task.description}</p>}
-        <Tag>Priorité {prio.label.toLowerCase()}</Tag>
-        {task.due_date && (
-          <span className={`text-ax-caption ${overdue ? 'text-ax-paper font-bold' : 'text-ax-fog'}`}>
-            {overdue && <Etat etat="urgent" libelle="En retard" />}
-            {!overdue && tType.reminder && <Etat etat="rappel" />}
-            {!overdue && !tType.reminder && bientot && <Etat etat="urgent" libelle="Moins de 48 h" />}
-            {' '}{format(parseISO(task.due_date), 'EEE d MMM · HH:mm', { locale: fr })}{overdue && ' · en retard'}
-          </span>
-        )}
-        <div className="flex justify-end gap-ax-3 -mt-ax-1">
-          <button type="button" onClick={onModifier} className={ACTION_CARTE}>Modifier</button>
-          <button type="button" onClick={() => onSupprimer(task.id)} className={ACTION_CARTE}>Supprimer</button>
+        <p className={cn('text-[15px] leading-snug break-words', task.completed ? 'line-through text-muted-foreground' : 'font-medium')}>{task.title}</p>
+        {task.description && <p className="text-sm text-muted-foreground line-clamp-2 break-words">{task.description}</p>}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {task.due_date && (
+            <Badge variant="outline" className={cn('font-normal', urgent && 'border-warning/40 bg-warning-soft text-warning-foreground')}>
+              {urgent ? <AlertCircle /> : tType.reminder ? <Clock /> : <CalendarClock />}
+              {format(parseISO(task.due_date), 'EEE d MMM, HH:mm', { locale: fr })}
+              {overdue && ' · en retard'}
+            </Badge>
+          )}
+          {task.priority === 'high' && <Badge variant="secondary">Priorité haute</Badge>}
+          {task.priority === 'low' && <Badge variant="secondary" className="text-muted-foreground">Priorité {prio.label.toLowerCase()}</Badge>}
         </div>
       </div>
+      <MenuSecondaire discret libelle={`Actions pour « ${task.title} »`} items={[
+        { libelle: 'Modifier', icone: Pencil, onClick: onModifier },
+        { libelle: 'Supprimer', icone: Trash2, onClick: () => onSupprimer(task.id), destructif: true },
+      ]} />
     </li>
   );
 }
@@ -153,20 +163,20 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
   };
 
   return (
-    <div className="flex flex-col gap-ax-2">
+    <div className="flex flex-col gap-3">
       {/* Calendrier */}
-      <div className="bg-ax-graphite border border-ax-iron rounded-ax-sm">
-        <div className="flex items-center justify-between border-b border-ax-iron">
-          <button type="button" onClick={() => setMonth(m => subMonths(m, 1))} className="btn-ghost" aria-label="Mois précédent">Préc.</button>
-          <span className="text-ax-body font-bold first-letter:uppercase">{format(month, 'MMMM yyyy', { locale: fr })}</span>
-          <button type="button" onClick={() => setMonth(m => addMonths(m, 1))} className="btn-ghost" aria-label="Mois suivant">Suiv.</button>
+      <div className="rounded-xl border bg-card">
+        <div className="flex items-center justify-between p-1">
+          <Button type="button" variant="ghost" size="icon" onClick={() => setMonth(m => subMonths(m, 1))} aria-label="Mois précédent"><ChevronLeft /></Button>
+          <span className="text-sm font-semibold first-letter:uppercase">{format(month, 'MMMM yyyy', { locale: fr })}</span>
+          <Button type="button" variant="ghost" size="icon" onClick={() => setMonth(m => addMonths(m, 1))} aria-label="Mois suivant"><ChevronRight /></Button>
         </div>
-        <div className="grid grid-cols-7 border-b border-ax-iron">
+        <div className="grid grid-cols-7">
           {['L','M','M','J','V','S','D'].map((d, i) => (
-            <div key={i} className="py-ax-half text-center text-ax-caption text-ax-steel">{d}</div>
+            <div key={i} className="py-1 text-center text-xs text-muted-foreground">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 p-ax-half gap-ax-half">
+        <div className="grid grid-cols-7 p-1 gap-0.5">
           {days.map((day, i) => {
             const isSel      = selectedDate && isSameDay(day, selectedDate);
             const inMonth    = isSameMonth(day, month);
@@ -175,13 +185,12 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
               <button type="button" key={i} onClick={() => selectDay(day)}
                 aria-pressed={!!isSel}
                 aria-label={`${format(day, 'EEEE d MMMM', { locale: fr })}${hasCourse ? ', cours de la matière' : ''}`}
-                className={`min-h-ax-touch flex flex-col items-center justify-center text-ax-caption rounded-ax-sm transition-colors duration-ax-fast
-                  ${isSel ? 'bg-ax-paper text-ax-void font-bold' : ''}
-                  ${!isSel && isToday(day) ? 'text-ax-paper font-bold underline underline-offset-4' : ''}
-                  ${!isSel && inMonth && !isToday(day) ? 'text-ax-chalk hover:bg-ax-iron' : ''}
-                  ${!isSel && !inMonth ? 'text-ax-pewter' : ''}`}>
-                <span>{format(day, 'd')}</span>
-                <span aria-hidden="true" className="leading-none">{hasCourse ? '·' : ' '}</span>
+                className={cn('h-10 flex flex-col items-center justify-center gap-0.5 text-sm rounded-md transition-colors',
+                  isSel ? 'bg-primary text-primary-foreground font-semibold'
+                    : isToday(day) ? 'text-primary font-semibold hover:bg-accent'
+                    : inMonth ? 'hover:bg-accent' : 'text-muted-foreground/50')}>
+                <span className="leading-none">{format(day, 'd')}</span>
+                <span aria-hidden="true" className={cn('size-1 rounded-full', hasCourse ? (isSel ? 'bg-primary-foreground' : 'bg-primary') : 'bg-transparent')} />
               </button>
             );
           })}
@@ -190,40 +199,37 @@ function SmartDatePicker({ value, onChange, subject = '', reminder = false }) {
 
       {/* Heure */}
       {selectedDate && (
-        <div className="flex items-center gap-ax-2 px-ax-2 bg-ax-graphite border border-ax-iron rounded-ax-sm">
-          <label htmlFor="heure-echeance" className="text-ax-caption text-ax-fog flex-shrink-0">{reminder ? 'Heure' : 'Heure limite'}</label>
-          <input id="heure-echeance" type="time" value={value ? value.slice(11, 16) : '08:00'}
-            onChange={e => setTime(e.target.value)}
-            className="bg-transparent border-0 text-ax-body text-ax-paper min-h-ax-touch focus:outline-none flex-1 cursor-pointer" />
-        </div>
+        <Champ libelle={reminder ? 'Heure' : 'Heure limite'}>
+          <Input type="time" value={value ? value.slice(11, 16) : '08:00'} onChange={e => setTime(e.target.value)} className="w-36" />
+        </Champ>
       )}
 
       {/* Cours du jour */}
       {selectedDate && (
-        <div className="flex flex-col gap-ax-1">
-          <p className="text-ax-caption text-ax-steel">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted-foreground first-letter:uppercase">
             Cours le {format(selectedDate, 'EEEE d MMM', { locale: fr })}
           </p>
           {loadingEvt ? (
-            <p className="text-ax-caption text-ax-steel">Chargement…</p>
+            <Skeleton className="h-12 w-full" />
           ) : dayEvents.length === 0 ? (
-            <p className="text-ax-caption text-ax-steel">Aucun cours importé ce jour.</p>
+            <p className="text-sm text-muted-foreground">Aucun cours importé ce jour.</p>
           ) : (
-            <div className="flex flex-col gap-ax-half">
+            <div className="flex flex-col gap-1.5">
               {dayEvents.map(ev => (
                 <button type="button" key={ev.id} onClick={() => selectCourse(ev)}
-                  className="w-full flex items-center gap-ax-2 px-ax-2 py-ax-1 rounded-ax-sm border border-ax-iron hover:border-ax-slate bg-ax-carbon transition-colors duration-ax-fast text-left">
+                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg border bg-card hover:bg-accent transition-colors text-left">
                   <div className="flex-1 min-w-0">
-                    <p className="text-ax-body text-ax-paper truncate">{ev.title}</p>
-                    <p className="text-ax-caption text-ax-steel">
+                    <p className="text-sm font-medium truncate">{ev.title}</p>
+                    <p className="text-xs text-muted-foreground">
                       {format(parseISO(ev.start_date), 'HH:mm')}–{format(parseISO(ev.end_date), 'HH:mm')}
                       {ev.location && <> · {ev.location}</>}
                     </p>
                   </div>
-                  <span className="text-ax-caption text-ax-fog whitespace-nowrap">Caler sur {format(parseISO(ev.start_date), 'HH:mm')}</span>
+                  <span className="text-xs font-medium text-primary whitespace-nowrap">Caler sur {format(parseISO(ev.start_date), 'HH:mm')}</span>
                 </button>
               ))}
-              <p className="text-ax-caption text-ax-steel">
+              <p className="text-xs text-muted-foreground">
                 Choisir un cours pour {reminder ? "caler l'heure" : "définir l'heure limite"} sur son début.
               </p>
             </div>
@@ -249,15 +255,15 @@ function TaskForm({ initial = {}, onSave, onCancel }) {
   const tType = getTaskType(form.task_type);
 
   return (
-    <div className="flex flex-col gap-ax-3">
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (form.title.trim()) onSave(form); }}>
       {/* Type */}
       <fieldset>
-        <legend className={LIBELLE}>Type d'évaluation</legend>
-        <div className="grid grid-cols-3 gap-ax-1">
+        <legend className="text-sm font-medium mb-2">Type</legend>
+        <div className="grid grid-cols-3 gap-1.5">
           {TASK_TYPES.map(({ value, label }) => (
             <button type="button" key={value} onClick={() => set('task_type', value)} aria-pressed={form.task_type === value}
-              className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-body transition-colors duration-ax-fast
-                ${form.task_type === value ? 'border-ax-paper text-ax-paper font-bold' : 'border-ax-slate text-ax-fog hover:text-ax-paper'}`}>
+              className={cn('h-10 px-2 rounded-md border text-sm font-medium transition-colors',
+                form.task_type === value ? 'border-primary bg-primary-soft text-primary-soft-foreground' : 'bg-card text-muted-foreground hover:text-foreground')}>
               {label}
             </button>
           ))}
@@ -265,63 +271,55 @@ function TaskForm({ initial = {}, onSave, onCancel }) {
       </fieldset>
 
       {/* Titre + matière + priorité */}
-      <div className="flex flex-col gap-ax-2">
-        <div>
-          <label htmlFor="tache-titre" className={LIBELLE}>Titre</label>
-          <input id="tache-titre" className="input" value={form.title} onChange={e => set('title', e.target.value)}
-            placeholder={`Ex : ${tType.label} chapitre 4`} autoFocus />
-        </div>
-        <div className="grid grid-cols-2 gap-ax-2">
-          <div>
-            <label htmlFor="tache-matiere" className={LIBELLE}>Matière</label>
-            <select id="tache-matiere" className="input" value={form.subject} onChange={e => set('subject', e.target.value)}>
-              <option value="">— Aucune —</option>
-              <SubjectOptions current={form.subject} />
-            </select>
-          </div>
-          <div>
-            <label htmlFor="tache-priorite" className={LIBELLE}>Priorité</label>
-            <select id="tache-priorite" className="input" value={form.priority} onChange={e => set('priority', e.target.value)}>
-              {PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-          </div>
-        </div>
+      <Champ libelle="Titre">
+        <Input value={form.title} onChange={e => set('title', e.target.value)} placeholder={`Ex. ${tType.label} chapitre 4`} autoFocus />
+      </Champ>
+      <div className="grid grid-cols-2 gap-3">
+        <Champ libelle="Matière">
+          <SelectNatif value={form.subject} onChange={e => set('subject', e.target.value)}>
+            <option value="">Aucune</option>
+            <SubjectOptions current={form.subject} />
+          </SelectNatif>
+        </Champ>
+        <Champ libelle="Priorité">
+          <SelectNatif value={form.priority} onChange={e => set('priority', e.target.value)}>
+            {PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </SelectNatif>
+        </Champ>
       </div>
 
       {/* Date & heure */}
-      <div>
-        <p className={LIBELLE}>{tType.reminder ? 'Date et heure' : 'Date et heure limite'}</p>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">{tType.reminder ? 'Date et heure' : 'Date et heure limite'}</p>
         <SmartDatePicker value={form.due_date} onChange={v => set('due_date', v)} subject={form.subject} reminder={!!tType.reminder} />
       </div>
 
       {/* Notes */}
-      <div>
-        <label htmlFor="tache-notes" className={LIBELLE}>Notes</label>
-        <textarea id="tache-notes" className="input resize-none" rows={2} value={form.description}
-          onChange={e => set('description', e.target.value)}
+      <Champ libelle="Notes">
+        <Textarea rows={2} value={form.description} onChange={e => set('description', e.target.value)}
           placeholder="Chapitres, ressources, remarques…" />
-      </div>
+      </Champ>
 
       {/* Résumé */}
       {form.due_date && (
-        <p className="text-ax-caption text-ax-fog border-l-ax-bar border-l-ax-iron pl-ax-2">
-          {tType.reminder && <Etat etat="rappel" />} <span className="text-ax-paper font-bold">{tType.label}</span>
+        <p className="text-sm text-muted-foreground rounded-lg bg-muted px-3 py-2">
+          <span className="font-medium text-foreground">{tType.label}</span>
           {form.subject && <> · {form.subject}</>}
           {' · '}{tType.reminder ? 'le' : 'à rendre le'} {format(parseISO(form.due_date), "d MMM 'à' HH:mm", { locale: fr })}
         </p>
       )}
 
-      <div className="flex gap-ax-1 justify-end pt-ax-2 border-t border-ax-iron">
-        <button type="button" onClick={onCancel} className="btn-ghost">Annuler</button>
-        <button type="button" onClick={() => onSave(form)} className="btn-primary">Enregistrer</button>
+      <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
+        <Button type="button" variant="outline" onClick={onCancel}>Annuler</Button>
+        <Button type="submit" disabled={!form.title.trim()}>Enregistrer</Button>
       </div>
-    </div>
+    </form>
   );
 }
 
 // ─── Page principale ──────────────────────────────────────────────────────────
 export default function Tasks() {
-  const { addToast } = useStore();
+  const { addToast, creationDemandee, setCreationDemandee } = useStore();
   const [tasks, setTasks]     = useState([]);
   const [filter, setFilter]   = useState({ subject: '', priority: '', completed: 'false', task_type: '' });
   const [modal, setModal]     = useState(false);
@@ -335,6 +333,14 @@ export default function Tasks() {
 
   useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
+  // « Nouveau devoir » demandé depuis une autre page
+  useEffect(() => {
+    if (creationDemandee === 'tasks') { setEditing(null); setModal(true); setCreationDemandee(null); }
+  }, [creationDemandee, setCreationDemandee]);
+
+  const ouvrir = (t = null) => { setEditing(t); setModal(true); };
+  const fermer = () => { setModal(false); setEditing(null); };
+
   const handleSave = async (form) => {
     try {
       const payload = { ...form, due_date: form.due_date ? new Date(form.due_date).toISOString() : null };
@@ -345,14 +351,14 @@ export default function Tasks() {
         await createTask(payload);
         addToast('Devoir ajouté');
       }
-      setModal(false); setEditing(null); fetchTasks();
-    } catch { addToast('Erreur', 'error'); }
+      fermer(); fetchTasks();
+    } catch { addToast("Impossible d'enregistrer le devoir", 'error'); }
   };
 
   const handleToggle = async (id) => { await toggleTask(id); fetchTasks(); };
   const handleDelete = async (id) => {
-    if (!confirm('Supprimer ?')) return;
-    await deleteTask(id); addToast('Supprimé'); fetchTasks();
+    if (!confirm('Supprimer ce devoir ?')) return;
+    await deleteTask(id); addToast('Devoir supprimé'); fetchTasks();
   };
 
   const filtered = tasks.filter(t =>
@@ -370,118 +376,73 @@ export default function Tasks() {
   })).filter((c) => !filter.task_type || c.types.includes(filter.task_type));
   const now = new Date();
 
-  // Matières des échéances affichées (sans tenir compte du filtre matière, pour pouvoir en changer)
+  // Matières présentes (sans tenir compte du filtre matière, pour pouvoir en changer)
   const matieres = useMemo(() => {
     const parNom = new Map();
-    tasks.forEach((t) => {
-      if (!t.subject) return;
-      const m = parNom.get(t.subject) || { nom: t.subject, total: 0, types: {} };
-      m.total += 1;
-      const libelle = getTaskType(t.task_type).label.toLowerCase();
-      m.types[libelle] = (m.types[libelle] || 0) + 1;
-      parNom.set(t.subject, m);
-    });
-    return [...parNom.values()]
-      .map((m) => ({ ...m, detail: Object.entries(m.types).map(([l, n]) => `${n} ${l}${n > 1 ? 's' : ''}`).join(', ') }))
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    tasks.forEach((t) => { if (t.subject) parNom.set(t.subject, (parNom.get(t.subject) || 0) + 1); });
+    return [...parNom.entries()].map(([nom, total]) => ({ nom, total })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   }, [tasks]);
 
+  const types = TASK_TYPES.map(({ value, label }) => ({
+    value, label, count: tasks.filter(t => (t.task_type || 'devoir') === value).length,
+  })).filter((t) => t.count > 0);
+
   return (
-    <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-4 flex flex-col gap-ax-3">
-      <div className="flex items-end justify-between gap-ax-2">
-        <div className="flex flex-col gap-ax-half">
-          <Tag>Cours</Tag>
-          <h1 className="text-ax-heading-lg">Devoirs & Évaluations</h1>
-        </div>
-        <button type="button" onClick={() => { setEditing(null); setModal(true); }} className="btn-primary">Nouveau</button>
-      </div>
-
-      {/* Compteurs par type (filtre) */}
-      <div className="flex gap-ax-1 flex-wrap" role="group" aria-label="Filtrer par type">
-        {TASK_TYPES.map(({ value, label }) => {
-          const count = tasks.filter(t => (t.task_type || 'devoir') === value && !t.completed).length;
-          if (count === 0) return null;
-          const actif = filter.task_type === value;
-          return (
-            <button type="button" key={value} aria-pressed={actif}
-              onClick={() => setFilter(f => ({ ...f, task_type: f.task_type === value ? '' : value }))}
-              className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption transition-colors duration-ax-fast
-                ${actif ? 'border-ax-paper text-ax-paper font-bold' : 'border-ax-iron text-ax-fog hover:border-ax-slate'}`}>
-              {count} {label}{count > 1 ? 's' : ''}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Compteurs par matière (filtre) : quelle branche a un test, un devoir, un labo */}
-      {matieres.length > 1 && (
-        <div className="flex gap-ax-1 flex-wrap" role="group" aria-label="Filtrer par matière">
-          {matieres.map(({ nom, total, detail }) => {
-            const actif = filter.subject === nom;
-            return (
-              <button type="button" key={nom} aria-pressed={actif} title={detail}
-                onClick={() => setFilter(f => ({ ...f, subject: f.subject === nom ? '' : nom }))}
-                className={`min-h-ax-touch px-ax-2 rounded-ax-sm border text-ax-caption transition-colors duration-ax-fast
-                  ${actif ? 'border-ax-paper text-ax-paper' : 'border-ax-iron text-ax-fog hover:border-ax-slate'}`}>
-                <span className="font-bold text-ax-paper">{nom}</span> {total}
-                <span className="ax-sr-only">, {detail}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Filtres — téléphone : état sur toute la largeur, puis matière et priorité côte à côte */}
-      <div className="flex flex-col md:flex-row md:items-end gap-ax-2 bg-ax-carbon border border-ax-iron rounded-ax-sm p-ax-2">
-        <div className="grid grid-cols-3 border border-ax-slate rounded-ax-sm md:w-max" role="group" aria-label="État">
-          {[['false', 'En cours'], ['true', 'Terminés'], ['', 'Tous']].map(([v, l]) => (
-            <button type="button" key={v} aria-pressed={filter.completed === v} onClick={() => setFilter(f => ({ ...f, completed: v }))}
-              className={`min-h-ax-touch px-ax-2 text-ax-caption whitespace-nowrap transition-colors duration-ax-fast
-                ${filter.completed === v ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}`}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-ax-2 md:flex-1 md:max-w-xl">
-          <div className="flex flex-col gap-ax-half min-w-0">
-            <label className="text-ax-caption text-ax-fog" htmlFor="filtre-matiere">Matière</label>
-            <select id="filtre-matiere" className="input min-h-ax-touch"
-              value={filter.subject} onChange={e => setFilter(f => ({ ...f, subject: e.target.value }))}>
-              <option value="">Toutes</option>
-              <SubjectOptions />
-            </select>
+    <Page titre="Devoirs et évaluations" large
+      action={{ libelle: 'Nouveau devoir', icone: Plus, onClick: () => ouvrir() }}
+      outils={(
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <Segment libelle="État" className="w-full sm:w-auto" valeur={filter.completed}
+              onChange={(v) => setFilter(f => ({ ...f, completed: v }))}
+              options={[{ valeur: 'false', libelle: 'En cours' }, { valeur: 'true', libelle: 'Terminés' }, { valeur: '', libelle: 'Tous' }]} />
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:ml-auto">
+              <SelectNatif aria-label="Filtrer par matière" className="sm:w-48" value={filter.subject}
+                onChange={e => setFilter(f => ({ ...f, subject: e.target.value }))}>
+                <option value="">Toutes les matières</option>
+                {filter.subject && !matieres.some(m => m.nom === filter.subject) && <option value={filter.subject}>{filter.subject}</option>}
+                {matieres.map(({ nom, total }) => <option key={nom} value={nom}>{nom} ({total})</option>)}
+              </SelectNatif>
+              <SelectNatif aria-label="Filtrer par priorité" className="sm:w-40" value={filter.priority}
+                onChange={e => setFilter(f => ({ ...f, priority: e.target.value }))}>
+                <option value="">Toutes priorités</option>
+                {PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+              </SelectNatif>
+            </div>
           </div>
-          <div className="flex flex-col gap-ax-half min-w-0">
-            <label className="text-ax-caption text-ax-fog" htmlFor="filtre-priorite">Priorité</label>
-            <select id="filtre-priorite" className="input min-h-ax-touch"
-              value={filter.priority} onChange={e => setFilter(f => ({ ...f, priority: e.target.value }))}>
-              <option value="">Toutes</option>
-              {PRIORITIES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-          </div>
+          {types.length > 1 && (
+            <Puces libelle="Filtrer par type">
+              <Puce actif={!filter.task_type} onClick={() => setFilter(f => ({ ...f, task_type: '' }))}>Tout</Puce>
+              {types.map(({ value, label, count }) => (
+                <Puce key={value} actif={filter.task_type === value}
+                  onClick={() => setFilter(f => ({ ...f, task_type: f.task_type === value ? '' : value }))}>
+                  {label}<span className="opacity-60 tabular-nums">{count}</span>
+                </Puce>
+              ))}
+            </Puces>
+          )}
         </div>
-      </div>
+      )}>
 
-      {/* Liste : trois colonnes sur grand écran, l'une sous l'autre sur téléphone */}
       {loading ? (
-        <p className="text-ax-body text-ax-steel">Chargement…</p>
+        <div className="grid gap-3 lg:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-start gap-ax-2 py-ax-4">
-          <p className="text-ax-body text-ax-steel">Aucun devoir trouvé.</p>
-          <button type="button" onClick={() => { setEditing(null); setModal(true); }} className="btn-secondaire">Ajouter</button>
-        </div>
+        <Vide icone={ClipboardList} titre="Aucun devoir">
+          {filter.completed === 'false' && !filter.subject && !filter.priority && !filter.task_type
+            ? 'Rien à faire pour le moment.' : 'Aucun devoir ne correspond aux filtres.'}
+        </Vide>
       ) : (
-        <div className={`grid grid-cols-1 gap-ax-section lg:gap-ax-3 ${colonnes.length > 1 ? 'lg:grid-cols-3' : ''}`}>
+        <div className={cn('grid grid-cols-1 gap-8 lg:gap-5', colonnes.length > 1 && 'lg:grid-cols-3')}>
           {colonnes.map((col) => (
-            <section key={col.id} className="flex flex-col gap-ax-1 min-w-0" aria-labelledby={`col-${col.id}`}>
-              <h2 id={`col-${col.id}`} className="text-ax-heading-sm border-b border-ax-iron pb-ax-half">
-                {col.titre} <span className="text-ax-caption text-ax-steel">{col.taches.length}</span>
+            <section key={col.id} className="flex flex-col gap-2 min-w-0" aria-labelledby={`col-${col.id}`}>
+              <h2 id={`col-${col.id}`} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground px-1">
+                {col.titre}<Badge variant="secondary" className="tabular-nums">{col.taches.length}</Badge>
               </h2>
-              {col.taches.length === 0 && <p className="text-ax-caption text-ax-steel">Rien pour l'instant.</p>}
-              <ul className="flex flex-col gap-ax-1">
+              {col.taches.length === 0 && <p className="text-sm text-muted-foreground px-1">Rien pour l'instant.</p>}
+              <ul className="flex flex-col gap-2">
                 {col.taches.map(task => (
                   <CarteTache key={task.id} task={task} now={now} typeVisible={col.types.length > 1}
-                    onToggle={handleToggle} onModifier={() => { setEditing(task); setModal(true); }} onSupprimer={handleDelete} />
+                    onToggle={handleToggle} onModifier={() => ouvrir(task)} onSupprimer={handleDelete} />
                 ))}
               </ul>
             </section>
@@ -489,11 +450,9 @@ export default function Tasks() {
         </div>
       )}
 
-      <Modal open={modal} onClose={() => { setModal(false); setEditing(null); }} size="lg"
-        title={editing ? 'Modifier' : 'Nouveau devoir / évaluation'}>
-        <TaskForm initial={editing || {}}
-          onSave={handleSave} onCancel={() => { setModal(false); setEditing(null); }} />
+      <Modal open={modal} onClose={fermer} size="lg" title={editing ? 'Modifier le devoir' : 'Nouveau devoir'}>
+        <TaskForm key={editing?.id || 'nouveau'} initial={editing || {}} onSave={handleSave} onCancel={fermer} />
       </Modal>
-    </div>
+    </Page>
   );
 }

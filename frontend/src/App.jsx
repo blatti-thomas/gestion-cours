@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import useStore from './store/useStore';
 import { getSettings, getCourseSubjects, getAuthEtat, onDeconnexion } from './utils/api';
-import Toast from './components/Toast';
+import { Toaster } from '@/components/ui/sonner';
+import { Button } from '@/components/ui/button';
 import Shell from './components/Shell';
 import Connexion from './components/Connexion';
 import Aujourdhui from './components/Aujourdhui/Aujourdhui';
@@ -16,7 +17,6 @@ import Discuter from './components/Mails/Discuter';
 import Regles from './components/Mails/Regles';
 import Suggestions from './components/Mails/Suggestions';
 import Journal from './components/Mails/Journal';
-import { IconeAlerte } from './ui';
 
 // ─── Error Boundary ───────────────────────────────────────────────────────
 
@@ -37,13 +37,10 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-5 flex flex-col gap-ax-2">
-          <h2 className="text-ax-heading-sm"><IconeAlerte />Une erreur est survenue</h2>
-          <p className="text-ax-body text-ax-fog">{this.state.error?.message || 'Erreur inconnue'}</p>
-          <button type="button" onClick={() => this.setState({ hasError: false, error: null })}
-            className="self-start text-ax-body text-ax-paper underline underline-offset-4">
-            Réessayer
-          </button>
+        <div className="max-w-4xl mx-auto px-4 md:px-8 py-10 flex flex-col items-start gap-3">
+          <h2 className="text-lg font-semibold">Une erreur est survenue</h2>
+          <p className="text-sm text-muted-foreground">{this.state.error?.message || 'Erreur inconnue'}</p>
+          <Button variant="outline" onClick={() => this.setState({ hasError: false, error: null })}>Réessayer</Button>
         </div>
       );
     }
@@ -67,7 +64,7 @@ const views = {
 };
 
 export default function App() {
-  const { auth, setAuth, activeView, syncFromUrl, toasts, removeToast, setSubjects, setSettings, setCourseSubjects } = useStore();
+  const { auth, setAuth, activeView, syncFromUrl, setSubjects, setSettings, setCourseSubjects } = useStore();
   const [configure, setConfigure] = React.useState(true);
   const ActiveComponent = views[activeView] || Aujourdhui;
 
@@ -101,14 +98,7 @@ export default function App() {
     getCourseSubjects().then(res => setCourseSubjects(res.data)).catch(() => {});
   }, [activeView, auth]);
 
-  // Auto-dismiss toasts
-  useEffect(() => {
-    if (toasts.length === 0) return;
-    const timer = setTimeout(() => removeToast(toasts[0].id), 3500);
-    return () => clearTimeout(timer);
-  }, [toasts, removeToast]);
-
-  if (auth === 'inconnu') return <div className="ax-root" />;
+  if (auth === 'inconnu') return <div className="min-h-dvh bg-background" />;
   if (auth === 'deconnecte') return <Connexion nonConfigure={!configure} onConnecte={() => setAuth('connecte')} />;
 
   return (
@@ -118,12 +108,8 @@ export default function App() {
           <ActiveComponent />
         </ErrorBoundary>
       </Shell>
-      {/* Toasts - au-dessus de la nav mobile */}
-      <div className="fixed bottom-20 md:bottom-4 right-4 z-50 flex flex-col gap-2">
-        {toasts.map((t) => (
-          <Toast key={t.id} toast={t} onClose={() => removeToast(t.id)} />
-        ))}
-      </div>
+      {/* En haut : ne masque ni la barre d'onglets ni le bouton d'action du téléphone */}
+      <Toaster position="top-center" richColors={false} closeButton />
     </>
   );
 }

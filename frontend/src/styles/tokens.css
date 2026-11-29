@@ -15,8 +15,8 @@
      paper     texte principal
      ember     accent (action primaire, élément actif, priorité)
      ok / alerte  états réussi / urgent
-   Thème clair par défaut ; thème sombre selon le réglage du système, ou forcé
-   par data-theme sur <html> (voir Réglages).
+   Thème clair par défaut ; thème sombre par la classe .dark sur <html> (voir Réglages).
+   Les variables shadcn/ui (--background, --primary…) sont dérivées de ces rôles dans index.css.
    ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
@@ -60,11 +60,9 @@
   --rgb-ember: 37 99 235;  /* même accent dans les deux thèmes */
 
   /* Typographie */
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-bold: 600;
+  --ax-weight-regular: 400;
+  --ax-weight-medium: 500;
+  --ax-weight-bold: 600;
 
   --text-caption:    12px;  --leading-caption:    1.5;
   --text-small:      13px;  --leading-small:      1.5;
@@ -109,15 +107,15 @@
   --checkbox-border: 1.5px;
 
   /* Formes */
-  --radius-xs:   6px;
-  --radius-sm:   8px;      /* boutons, champs */
-  --radius-md:   12px;     /* cartes, panneaux */
-  --radius-lg:   16px;     /* fenêtres */
-  --radius-pill: 9999px;
+  --ax-radius-xs:   6px;
+  --ax-radius-sm:   8px;      /* boutons, champs */
+  --ax-radius-md:   12px;     /* cartes, panneaux */
+  --ax-radius-lg:   16px;     /* fenêtres */
+  --ax-radius-pill: 9999px;
 
   /* Ombres discrètes */
-  --shadow-hairline: 0 1px 2px 0 rgb(var(--rgb-ombre) / 0.05);
-  --shadow-pop:      0 12px 32px -8px rgb(var(--rgb-ombre) / 0.18);
+  --ax-shadow-hairline: 0 1px 2px 0 rgb(var(--rgb-ombre) / 0.05);
+  --ax-shadow-pop:      0 12px 32px -8px rgb(var(--rgb-ombre) / 0.18);
 
   /* Log-bars */
   --logbar-width: 8px;
@@ -127,9 +125,9 @@
   --duration-fast: 120ms;
 }
 
-/* Thème sombre : mêmes rôles, autres valeurs. Le bloc est écrit deux fois avec les mêmes
-   valeurs : choix manuel (data-theme="dark") ou réglage du système quand rien n'est forcé. */
-:root[data-theme="dark"] {
+/* Thème sombre : mêmes rôles, autres valeurs. La classe .dark est posée sur <html>
+   par index.html et src/lib/theme.js (choix manuel ou réglage du système). */
+.dark {
   color-scheme: dark;
   --color-void:     #0f0f11;
   --color-carbon:   #18181b;
@@ -165,44 +163,4 @@
   --rgb-ok: 74 222 128;
   --rgb-alerte: 251 146 60;
   --rgb-ombre: 0 0 0;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --color-void:     #0f0f11;
-    --color-carbon:   #18181b;
-    --color-graphite: #222226;
-    --color-iron:     #2c2c31;
-    --color-slate:    #3d3d44;
-    --color-pewter:   #55555e;
-    --color-steel:    #8e8e98;
-    --color-ash:      #a1a1aa;
-    --color-fog:      #b4b4bc;
-    --color-chalk:    #d4d4d8;
-    --color-paper:    #f4f4f5;
-    --color-ember:    #2563eb;
-    --color-ember-press: #1d4ed8;
-    --color-ember-soft:  #172554;
-    --color-ember-texte: #93c5fd;
-    --color-sur-ember:   #ffffff;
-    --color-ok:       #4ade80;
-    --color-alerte:   #fb923c;
-    --color-alerte-soft: #3b1d0e;
-    --color-alerte-texte: #fdba74;
-    --rgb-void: 15 15 17;
-    --rgb-carbon: 24 24 27;
-    --rgb-graphite: 34 34 38;
-    --rgb-iron: 44 44 49;
-    --rgb-slate: 61 61 68;
-    --rgb-pewter: 85 85 94;
-    --rgb-steel: 142 142 152;
-    --rgb-ash: 161 161 170;
-    --rgb-fog: 180 180 188;
-    --rgb-chalk: 212 212 216;
-    --rgb-paper: 244 244 245;
-    --rgb-ok: 74 222 128;
-    --rgb-alerte: 251 146 60;
-    --rgb-ombre: 0 0 0;
-  }
 }

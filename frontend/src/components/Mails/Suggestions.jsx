@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, Lightbulb } from 'lucide-react';
 import { getSuggestions, operationSuggestion } from '../../utils/api';
-import { AccentCard, Button, Tag } from '../../ui';
-import { EnTete, ListeEtiquettes, Messages, erreurDe, heure, useMessages } from './commun';
+import Page, { Section, Vide } from '../app/Page';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ListeEtiquettes, Messages, erreurDe, heure, useMessages } from './commun';
 
 // Suggestions de règles proposées chaque nuit à partir du tri de Qwen (parité avec « /suggestions »).
 export default function Suggestions() {
@@ -26,58 +32,55 @@ export default function Suggestions() {
 
   const enAttente = (liste || []).filter((s) => s.statut === 'proposee');
   const traitees = (liste || []).filter((s) => s.statut !== 'proposee');
+  const regle = (s) => <>{s.condition} <ArrowRight aria-label="alors" className="inline size-3.5 align-[-2px] text-muted-foreground" /> {s.actions}</>;
 
   return (
-    <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-4 flex flex-col gap-ax-3">
-      <EnTete titre="Suggestions" sousTitre="Règles proposées d'après le tri de Qwen des 30 derniers jours." />
+    <Page titre="Suggestions" sousTitre="Règles proposées d'après le tri de Qwen des 30 derniers jours.">
       <Messages messages={msg.messages} onFermer={msg.fermer} />
+      {!liste && <div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>}
 
-      <section className="flex flex-col gap-ax-1" aria-labelledby="sugg-attente">
-        <h2 id="sugg-attente" className="text-ax-heading-sm">À valider <span className="text-ax-caption text-ax-steel">{enAttente.length}</span></h2>
-        {liste && enAttente.length === 0 && <p className="text-ax-body text-ax-steel">Rien à valider pour l'instant.</p>}
-        <ul className="flex flex-col gap-ax-1">
-          {enAttente.map((s) => (
-            <li key={s.id}>
-              <AccentCard as="div" className="md:p-ax-card-compact">
-                <div className="flex flex-col md:flex-row md:items-end gap-ax-2">
-                  <div className="flex-1 flex flex-col gap-ax-half">
-                    <p className="text-ax-body text-ax-paper">{s.condition} <span className="text-ax-steel">→</span> {s.actions}</p>
-                    <p className="text-ax-caption text-ax-steel">{s.raison} · {heure(s.cree_le)}</p>
+      {liste && (
+        <div className="flex flex-col gap-8">
+          <Section titre={<>À valider <Badge variant="secondary" className="ml-1 tabular-nums">{enAttente.length}</Badge></>}>
+            {enAttente.length === 0 && <Vide icone={Lightbulb} titre="Rien à valider">Les nouvelles suggestions arrivent après le tri de nuit.</Vide>}
+            <ul className="flex flex-col gap-3">
+              {enAttente.map((s) => (
+                <li key={s.id} className="rounded-xl border bg-card p-4 shadow-xs flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <p className="font-medium break-words">{regle(s)}</p>
+                    <p className="text-xs text-muted-foreground">{s.raison} · {heure(s.cree_le)}</p>
                   </div>
                   {s.etiquette && (
-                    <div className="flex flex-col gap-ax-half md:w-56">
-                      <label htmlFor={`etiq-${s.id}`} className="text-ax-caption text-ax-fog">Étiquette</label>
-                      <input id={`etiq-${s.id}`} list="liste-etiquettes" value={etiquettes[s.id] ?? s.etiquette}
-                        onChange={(e) => setEtiquettes((x) => ({ ...x, [s.id]: e.target.value }))}
-                        title="Tu peux changer le nom avant d'accepter"
-                        className="bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-1 min-h-ax-touch text-ax-input text-ax-paper focus:border-ax-chalk focus:outline-none" />
+                    <div className="flex flex-col gap-2 sm:max-w-xs">
+                      <Label htmlFor={`etiq-${s.id}`}>Étiquette Gmail</Label>
+                      <Input id={`etiq-${s.id}`} list="liste-etiquettes" value={etiquettes[s.id] ?? s.etiquette}
+                        onChange={(e) => setEtiquettes((x) => ({ ...x, [s.id]: e.target.value }))} />
                     </div>
                   )}
-                  <div className="flex gap-ax-1">
-                    <Button taille="compact" onClick={() => operer(s, 'accepter')}>Créer la règle</Button>
-                    <Button taille="compact" fleche={false} onClick={() => operer(s, 'refuser')}>Refuser</Button>
+                  <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
+                    <Button variant="outline" onClick={() => operer(s, 'refuser')}>Refuser</Button>
+                    <Button onClick={() => operer(s, 'accepter')}>Créer la règle</Button>
                   </div>
-                </div>
-              </AccentCard>
-            </li>
-          ))}
-        </ul>
-      </section>
+                </li>
+              ))}
+            </ul>
+          </Section>
 
-      {traitees.length > 0 && (
-        <section className="flex flex-col gap-ax-1" aria-labelledby="sugg-traitees">
-          <h2 id="sugg-traitees" className="text-ax-heading-sm">Déjà traitées <span className="text-ax-caption text-ax-steel">{traitees.length}</span></h2>
-          <ul className="flex flex-col divide-y divide-ax-iron border border-ax-iron rounded-ax-sm">
-            {traitees.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-baseline gap-ax-2 px-ax-2 py-ax-1 text-ax-caption">
-                <span className="flex-1 text-ax-fog">{s.condition} <span className="text-ax-steel">→</span> {s.actions}</span>
-                <Tag>{s.statut === 'acceptee' ? 'Acceptée' : 'Refusée'}</Tag>
-              </li>
-            ))}
-          </ul>
-        </section>
+          {traitees.length > 0 && (
+            <Section titre={<>Déjà traitées <Badge variant="secondary" className="ml-1 tabular-nums">{traitees.length}</Badge></>}>
+              <ul className="rounded-xl border bg-card divide-y overflow-hidden">
+                {traitees.map((s) => (
+                  <li key={s.id} className="flex items-start gap-3 px-4 py-2.5 text-sm">
+                    <span className="flex-1 min-w-0 break-words text-muted-foreground">{regle(s)}</span>
+                    <Badge variant={s.statut === 'acceptee' ? 'default' : 'secondary'}>{s.statut === 'acceptee' ? 'Acceptée' : 'Refusée'}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
       )}
       <ListeEtiquettes />
-    </div>
+    </Page>
   );
 }

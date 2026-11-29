@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUp, Bot, Loader2, MessageSquarePlus } from 'lucide-react';
 import { effacerDiscussion, envoyerQuestion, getDiscussion } from '../../utils/api';
-import { Button, Tag } from '../../ui';
-import { EnTete, Messages, erreurDe, useMessages } from './commun';
-import { IconeAlerte } from '../../ui';
+import Page from '../app/Page';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Messages, erreurDe, useMessages } from './commun';
 
 // Discuter : Qwen cherche dans l'archive msgvault et répond en citant les mails.
 // Même flux NDJSON que la page de l'outil (étapes, sources, texte, erreur, fin), lu au fil de l'eau.
+// L'action unique de la page est la zone de saisie, collée en bas.
 
 const EXEMPLES = [
   "Qu'est-ce qui est urgent cette semaine ?",
@@ -30,12 +33,12 @@ function Texte({ texte, sources }) {
         if (ref) {
           const s = sources[Number(ref[1]) - 1];
           return s && lienSur(s.lien)
-            ? <a key={j} href={lienSur(s.lien)} target="_blank" rel="noopener noreferrer" title={s.objet} className="underline underline-offset-4">[{ref[1]}]</a>
+            ? <a key={j} href={lienSur(s.lien)} target="_blank" rel="noopener noreferrer" title={s.objet} className="text-primary underline underline-offset-4">[{ref[1]}]</a>
             : morceau;
         }
         return morceau;
       });
-    return <React.Fragment key={i}>{puce ? <>– {contenu}</> : contenu}{i < lignes.length - 1 && <br />}</React.Fragment>;
+    return <React.Fragment key={i}>{puce ? <>- {contenu}</> : contenu}{i < lignes.length - 1 && <br />}</React.Fragment>;
   });
 }
 
@@ -43,18 +46,18 @@ function Sources({ sources, recherche }) {
   if (!sources?.length) return null;
   const n = sources.length;
   return (
-    <details className="text-ax-caption text-ax-fog">
-      <summary className="cursor-pointer min-h-ax-touch flex items-center">
-        {recherche ? <>{n} mail{n > 1 ? 's' : ''} lu{n > 1 ? 's' : ''} · recherche <span className="text-ax-paper">&nbsp;{recherche}</span></>
+    <details className="text-xs text-muted-foreground group">
+      <summary className="cursor-pointer min-h-9 flex items-center hover:text-foreground">
+        {recherche ? <>{n} mail{n > 1 ? 's' : ''} lu{n > 1 ? 's' : ''} · recherche « {recherche} »</>
           : <>{n} mail{n > 1 ? 's' : ''} du tri récent</>}
       </summary>
-      <ol className="flex flex-col gap-ax-half pl-ax-2">
+      <ol className="flex flex-col gap-1.5 pl-1 pb-1">
         {sources.map((s, i) => (
-          <li key={i}>
-            <span className="text-ax-steel">{i + 1}. </span>
+          <li key={i} className="break-words">
+            <span className="tabular-nums">{i + 1}. </span>
             {lienSur(s.lien)
-              ? <a href={lienSur(s.lien)} target="_blank" rel="noopener noreferrer" className="text-ax-paper underline underline-offset-4">{s.objet}</a>
-              : <span className="text-ax-paper">{s.objet}</span>}
+              ? <a href={lienSur(s.lien)} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">{s.objet}</a>
+              : <span className="text-foreground">{s.objet}</span>}
             <span> · {s.expediteur} · {s.date}</span>
           </li>
         ))}
@@ -80,6 +83,7 @@ export default function Discuter() {
     const texteQ = (q ?? question).trim();
     if (!texteQ || enCours) return;
     setQuestion('');
+    if (zone.current) zone.current.style.height = '';
     setEnCours(true);
     const maj = (patch) => setFil((f) => [...f.slice(0, -1), { ...f[f.length - 1], ...patch }]);
     setFil((f) => [...f, { role: 'user', contenu: texteQ }, { role: 'assistant', contenu: '', etape: 'connexion…', sources: [] }]);
@@ -105,46 +109,70 @@ export default function Discuter() {
   };
 
   return (
-    <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-4 flex flex-col gap-ax-3">
-      <EnTete titre="Discuter" sousTitre="Qwen cherche dans l'archive de tes 7 comptes et répond en citant les mails. Tout reste sur ton serveur."
-        droite={<Button onClick={nouvelle} disabled={enCours || fil.length === 0}>Nouvelle discussion</Button>} />
+    <Page titre="Discuter" sousTitre="Qwen cherche dans l'archive de tes 7 comptes et répond en citant les mails. Tout reste sur ton serveur."
+      className="pb-0 md:pb-0"
+      menu={fil.length > 0 ? [{ libelle: 'Nouvelle discussion', icone: MessageSquarePlus, onClick: nouvelle, disabled: enCours }] : []}>
       <Messages messages={msg.messages} onFermer={msg.fermer} />
 
-      <div className="flex flex-col gap-ax-2" aria-live="polite">
+      <div className="flex flex-col gap-5 min-h-[30dvh]" aria-live="polite">
         {fil.map((m, i) => (m.role === 'user' ? (
-          <p key={i} className="self-end max-w-prose bg-ax-graphite rounded-ax-sm px-ax-2 py-ax-1 text-ax-body whitespace-pre-wrap">{m.contenu}</p>
+          <p key={i} className="self-end max-w-[85%] md:max-w-prose rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2 whitespace-pre-wrap break-words">
+            {m.contenu}
+          </p>
         ) : (
-          <div key={i} className="flex flex-col gap-ax-1 border-l-ax-bar border-l-ax-iron pl-ax-2">
-            <div className="flex items-baseline gap-ax-2">
-              <Tag>Qwen</Tag>
-              {m.etape && <span className="text-ax-caption text-ax-steel">{m.etape.toLowerCase()}</span>}
+          <div key={i} className="flex gap-3 max-w-prose">
+            <span aria-hidden="true" className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0">
+              <Bot className="size-4 text-muted-foreground" />
+            </span>
+            <div className="flex-1 min-w-0 flex flex-col gap-2 pt-1">
+              <span className="sr-only">Qwen :</span>
+              {m.etape && (
+                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />{m.etape.toLowerCase()}
+                </span>
+              )}
+              {m.contenu && <p className="leading-relaxed break-words"><Texte texte={m.contenu} sources={m.sources || []} /></p>}
+              {m.erreur && (
+                <p className="text-sm text-destructive flex items-start gap-1.5">
+                  <AlertTriangle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />{m.erreur}
+                </p>
+              )}
+              <Sources sources={m.sources} recherche={m.recherche} />
             </div>
-            {m.contenu && <p className="text-ax-body"><Texte texte={m.contenu} sources={m.sources || []} /></p>}
-            {m.erreur && <p className="text-ax-body"><IconeAlerte />{m.erreur}</p>}
-            <Sources sources={m.sources} recherche={m.recherche} />
           </div>
         )))}
+
+        {fil.length === 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-medium text-muted-foreground">Pour commencer</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {EXEMPLES.map((q) => (
+                <button key={q} type="button" onClick={() => envoyer(q)}
+                  className="text-left text-sm rounded-xl border bg-card px-4 py-3 hover:border-foreground/30 hover:bg-accent/50 transition-colors">
+                  {q}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <div ref={bas} />
       </div>
 
-      {fil.length === 0 && (
-        <section className="flex flex-col gap-ax-1">
-          <h2 className="text-ax-caption text-ax-steel">Pour commencer</h2>
-          <div className="flex flex-wrap gap-ax-1">
-            {EXEMPLES.map((q) => <Button key={q} taille="compact" fleche={false} onClick={() => envoyer(q)}>{q}</Button>)}
-          </div>
-        </section>
-      )}
-
-      <form className="sticky ax-colle-bas bg-ax-void py-ax-1 flex items-end gap-ax-1 border-t border-ax-iron"
+      {/* Zone de saisie collée en bas, au-dessus de la barre d'onglets sur téléphone */}
+      <form className="sticky z-20 bottom-[calc(var(--nav-bottom-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 -mx-4 md:mx-0 mt-6 px-4 md:px-0 py-3 bg-background/95 backdrop-blur"
         onSubmit={(e) => { e.preventDefault(); envoyer(); }}>
-        <label htmlFor="question" className="ax-sr-only">Question sur tes mails</label>
-        <textarea id="question" ref={zone} rows={1} value={question} placeholder="Pose ta question sur tes mails"
-          onChange={(e) => { setQuestion(e.target.value); e.target.style.height = ''; e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`; }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer(); } }}
-          className="flex-1 resize-none bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-2 py-ax-1 min-h-ax-touch text-ax-input text-ax-paper placeholder:text-ax-steel focus:border-ax-chalk focus:outline-none" />
-        <Button variante="primaire" type="submit" disabled={enCours || !question.trim()}>{enCours ? 'Qwen répond…' : 'Envoyer'}</Button>
+        <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+          <label htmlFor="question" className="sr-only">Question sur tes mails</label>
+          <Textarea id="question" ref={zone} rows={1} value={question} placeholder="Pose ta question sur tes mails"
+            onChange={(e) => { setQuestion(e.target.value); e.target.style.height = ''; e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`; }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer(); } }}
+            className="flex-1 min-h-10 resize-none border-0 bg-transparent dark:bg-transparent shadow-none focus-visible:ring-0 px-2 py-2" />
+          <Button type="submit" size="icon" className="size-10 rounded-xl shrink-0" disabled={enCours || !question.trim()}
+            aria-label={enCours ? 'Qwen répond' : 'Envoyer'}>
+            {enCours ? <Loader2 className="animate-spin" /> : <ArrowUp />}
+          </Button>
+        </div>
       </form>
-    </div>
+    </Page>
   );
 }

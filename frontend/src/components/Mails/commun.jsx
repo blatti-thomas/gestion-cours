@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { getEtiquettesGmail } from '../../utils/api';
-import { Tag, IconeAlerte, IconeOk } from '../../ui';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // Éléments partagés par les écrans du module Mails.
 
@@ -14,32 +16,22 @@ export const heure = (iso) => {
 export const erreurDe = (err, defaut = "L'outil de tri n'a pas répondu.") =>
   err?.response?.data?.erreur || err?.response?.data?.error || err?.message || defaut;
 
-export function EnTete({ titre, sousTitre, droite }) {
-  return (
-    <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-ax-2">
-      <div className="flex flex-col gap-ax-half">
-        <Tag>Mails</Tag>
-        <h1 className="text-ax-heading-lg">{titre}</h1>
-        {sousTitre && <p className="text-ax-caption text-ax-steel">{sousTitre}</p>}
-      </div>
-      {/* Téléphone : boutons l'un sous l'autre, sur toute la largeur et alignés */}
-      {droite && <div className="flex flex-col sm:flex-row sm:flex-wrap gap-ax-1 [&>*]:w-full sm:[&>*]:w-auto">{droite}</div>}
-    </header>
-  );
-}
-
-// Remplace les messages « flash » des pages HTML : icône de succès ou d'erreur
+// Retours de l'outil de tri (succès ou erreur), à fermer à la main
 export function Messages({ messages, onFermer }) {
   if (!messages.length) return null;
   return (
-    <ul role="status" className="flex flex-col gap-ax-half">
+    <ul role="status" className="flex flex-col gap-2 mb-5">
       {messages.map((m, i) => (
-        <li key={i} className="flex items-start gap-ax-1 bg-ax-carbon border border-ax-iron rounded-ax-md px-ax-2 py-ax-1 text-ax-body">
-          <span className="pt-0.5">{m.type === 'erreur' ? <IconeAlerte /> : <IconeOk />}</span>
-          <span className="flex-1">{m.texte}</span>
+        <li key={i} className={cn('flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
+          m.type === 'erreur' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'bg-card')}>
+          {m.type === 'erreur'
+            ? <AlertTriangle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
+            : <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 mt-0.5 text-success" />}
+          <span className="flex-1 break-words">{m.texte}</span>
           {onFermer && (
-            <button type="button" onClick={() => onFermer(i)} aria-label="Fermer le message"
-              className="text-ax-steel hover:text-ax-paper min-w-ax-touch text-ax-heading-sm">×</button>
+            <Button variant="ghost" size="icon" className="size-6 -mr-1 shrink-0" onClick={() => onFermer(i)} aria-label="Fermer le message">
+              <X />
+            </Button>
           )}
         </li>
       ))}
@@ -65,13 +57,69 @@ export function ListeEtiquettes({ id = 'liste-etiquettes' }) {
   return <datalist id={id}>{noms.map((n) => <option key={n} value={n} />)}</datalist>;
 }
 
-// Petit bouton texte (actions secondaires dans une ligne)
-export function BoutonTexte({ children, danger = false, ...props }) {
+// Tableau : table classique sur ordinateur, cartes empilées sur téléphone.
+// colonnes : [{ cle, titre, type: 'texte' | 'heure' | 'nombre', rendu?: (ligne) => node, principal?: bool }]
+export function Tableau({ colonnes, lignes, cleLigne = 'id', legende, vide = 'Aucune ligne.' }) {
+  if (!lignes.length) return <p className="text-sm text-muted-foreground">{vide}</p>;
+  const valeur = (c, l) => (c.rendu ? c.rendu(l) : l[c.cle]);
+  const principal = colonnes.find((c) => c.principal) || colonnes[0];
   return (
-    <button type="button" {...props}
-      className={`min-h-ax-touch text-ax-caption underline underline-offset-4 transition-colors duration-ax-fast disabled:text-ax-steel
-        ${danger ? 'text-ax-paper font-bold hover:text-ax-fog' : 'text-ax-fog hover:text-ax-paper'}`}>
+    <>
+      <div className="hidden md:block overflow-x-auto rounded-xl border bg-card shadow-xs">
+        <table className="w-full text-sm tabular-nums">
+          {legende && <caption className="sr-only">{legende}</caption>}
+          <thead>
+            <tr className="border-b bg-muted/50">
+              {colonnes.map((c) => (
+                <th key={c.cle} scope="col"
+                  className={cn('px-3 py-2 font-medium text-xs text-muted-foreground whitespace-nowrap', c.type === 'nombre' ? 'text-right' : 'text-left')}>
+                  {c.titre}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {lignes.map((l, i) => (
+              <tr key={l[cleLigne] ?? i}>
+                {colonnes.map((c) => (
+                  <td key={c.cle} className={cn('px-3 py-2.5 align-top',
+                    c.type === 'heure' && 'text-muted-foreground whitespace-nowrap', c.type === 'nombre' && 'text-right')}>
+                    {valeur(c, l)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="md:hidden flex flex-col gap-2" aria-label={legende}>
+        {lignes.map((l, i) => (
+          <li key={l[cleLigne] ?? i} className="rounded-xl border bg-card p-3 shadow-xs">
+            <div className="font-medium break-words mb-1.5">{valeur(principal, l)}</div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              {colonnes.filter((c) => c !== principal && c.titre).map((c) => (
+                <React.Fragment key={c.cle}>
+                  <dt className="text-muted-foreground">{c.titre}</dt>
+                  <dd className="min-w-0 break-words tabular-nums">{valeur(c, l)}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+            {colonnes.filter((c) => c !== principal && !c.titre).map((c) => (
+              <div key={c.cle} className="mt-2">{valeur(c, l)}</div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// Pastille de résultat : ok ou erreur
+export function Resultat({ ok, children }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5', ok ? 'text-foreground' : 'text-destructive')}>
+      {ok ? <CheckCircle2 aria-hidden="true" className="size-4 text-success shrink-0" /> : <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />}
       {children}
-    </button>
+    </span>
   );
 }

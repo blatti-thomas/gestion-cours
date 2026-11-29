@@ -1,28 +1,111 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
 @import '@fontsource-variable/inter';
 @import './styles/tokens.css';
-@import './styles/axiom.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Thème sombre : classe .dark sur <html> (src/lib/theme.js) */
+@custom-variant dark (&:is(.dark *));
+
+/* ─── Variables shadcn/ui, dérivées des rôles de tokens.css ───────────────── */
+:root {
+  --radius: 0.75rem;
+  --background: var(--color-void);
+  --foreground: var(--color-paper);
+  --card: var(--color-carbon);
+  --card-foreground: var(--color-paper);
+  --popover: var(--color-carbon);
+  --popover-foreground: var(--color-paper);
+  --primary: var(--color-ember);
+  --primary-foreground: var(--color-sur-ember);
+  --secondary: var(--color-graphite);
+  --secondary-foreground: var(--color-paper);
+  --muted: var(--color-graphite);
+  --muted-foreground: var(--color-steel);
+  --accent: var(--color-graphite);
+  --accent-foreground: var(--color-paper);
+  --destructive: var(--color-alerte);
+  --destructive-foreground: var(--color-sur-ember);
+  --border: var(--color-iron);
+  --input: var(--color-slate);
+  --ring: var(--color-ember);
+  --success: var(--color-ok);
+  --warning: var(--color-alerte);
+  --warning-soft: var(--color-alerte-soft);
+  --warning-foreground: var(--color-alerte-texte);
+  --primary-soft: var(--color-ember-soft);
+  --primary-soft-foreground: var(--color-ember-texte);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --spacing-nav-bottom: var(--nav-bottom-height);
+  --spacing-nav-side: var(--nav-side-width);
+}
+
+/* ─── Rendu Markdown (pense-bêtes) ─────────────────────────────────────────── */
+@layer components {
+  .markdown { @apply text-sm leading-relaxed text-foreground/90 break-words; }
+  .markdown > * + * { @apply mt-2; }
+  .markdown h1, .markdown h2, .markdown h3 { @apply font-semibold text-foreground; }
+  .markdown h1 { @apply text-xl; }
+  .markdown h2 { @apply text-lg; }
+  .markdown h3 { @apply text-base; }
+  .markdown strong { @apply font-semibold text-foreground; }
+  .markdown ul { @apply list-disc pl-5; }
+  .markdown ol { @apply list-decimal pl-5; }
+  .markdown code { @apply font-mono text-[0.9em] bg-muted rounded px-1; }
+  .markdown pre { @apply font-mono bg-muted rounded-lg p-3 overflow-x-auto; }
+  .markdown pre code { @apply p-0 bg-transparent; }
+  .markdown blockquote { @apply border-l-2 pl-3 text-muted-foreground; }
+  .markdown a { @apply text-primary underline underline-offset-2; }
+  .markdown hr { @apply border-t; }
+}
 
 @layer base {
   * {
-    box-sizing: border-box;
+    @apply border-border outline-ring/50;
     -webkit-tap-highlight-color: transparent;
   }
-  /* Pas d'étirement élastique quand on tire la page vers le bas tout en haut (iPhone) */
   html, body {
     overscroll-behavior: none;
   }
   body {
-    background-color: var(--color-void);
-    color: var(--color-paper);
-    font-family: var(--font-sans);
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
   }
-  h1.text-2xl {
-    font-size: var(--text-heading-lg);
-    line-height: var(--leading-heading-lg);
+  button, [role="button"] {
+    cursor: pointer;
   }
   /* Pas de zoom automatique d'iOS au focus d'un champ (16 px minimum) */
   @media (max-width: 767px) {
@@ -31,7 +114,6 @@
       min-width: 0;
       max-width: 100%;
     }
-    /* iOS : dates et heures alignées à gauche comme les autres champs */
     input[type="date"], input[type="time"], input[type="datetime-local"] {
       -webkit-appearance: none;
       appearance: none;
@@ -41,62 +123,7 @@
       text-align: left;
     }
   }
-  ::-webkit-scrollbar {
-    width: var(--space-1);
-    height: var(--space-1);
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-slate);
-    border-radius: var(--radius-pill);
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-pewter);
-  }
 }
 
-/* Classes partagées des vues */
-@layer components {
-  .card {
-    @apply bg-ax-carbon rounded-ax-md border border-ax-iron p-ax-2 shadow-ax-hairline;
-  }
-  /* Action primaire : accent. Une seule par écran (les autres utilisent .btn-secondaire). */
-  .btn-primary {
-    @apply bg-ax-ember hover:bg-ax-ember-press text-ax-sur-ember font-semibold px-ax-btn-x py-ax-btn-y rounded-ax-sm shadow-ax-hairline
-           transition-colors duration-ax-fast flex items-center justify-center gap-ax-1 text-ax-button min-h-ax-touch
-           disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-  .btn-secondaire {
-    @apply bg-ax-carbon text-ax-paper border border-ax-slate hover:bg-ax-graphite font-medium px-ax-btn-x py-ax-btn-y rounded-ax-sm
-           shadow-ax-hairline transition-colors duration-ax-fast flex items-center justify-center gap-ax-1 text-ax-button min-h-ax-touch
-           disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-  /* Action discrète (lien d'action, fermeture, filtres) */
-  .btn-ghost {
-    @apply text-ax-fog hover:text-ax-paper hover:bg-ax-graphite px-ax-1 py-ax-half rounded-ax-sm min-h-ax-touch
-           transition-colors duration-ax-fast flex items-center gap-ax-1 text-ax-body;
-  }
-  .input {
-    @apply bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-2 py-ax-1 text-ax-body text-ax-paper
-           placeholder:text-ax-steel focus:outline-none focus:border-ax-ember focus:ring-2 focus:ring-accent/20
-           transition-colors duration-ax-fast w-full;
-  }
-  /* Pastille discrète */
-  .badge {
-    @apply inline-flex items-center gap-ax-half px-ax-1 py-px rounded-ax-pill bg-ax-graphite text-ax-chalk text-ax-caption font-medium;
-  }
-}
-
-@layer utilities {
-  .pt-safe {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  .pb-mobile-nav {
-    padding-bottom: calc(var(--nav-bottom-height) + env(safe-area-inset-bottom, 0px));
-  }
-}
+@utility pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }

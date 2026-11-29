@@ -1,9 +1,11 @@
-import { CheckCircle2, Clock, Circle, Eye, EyeOff } from 'lucide-react';
 import React, { useEffect, useState, useCallback } from 'react';
+import {
+  CalendarCog, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock, Download, Eye, EyeOff, Plus, Repeat, Trash2, Upload,
+} from 'lucide-react';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, isSameMonth, isToday, isSameDay, parseISO,
-  addMonths, subMonths, addDays, differenceInMinutes,
+  addMonths, subMonths, addDays, addHours, differenceInMinutes,
 } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
@@ -16,26 +18,40 @@ import useStore from '../../store/useStore';
 import Modal from '../Modal';
 import SubjectOptions from '../SubjectOptions';
 import { getTaskType } from '../Tasks/Tasks';
-import { Matiere, Tag } from '../../ui';
+import { MenuSecondaire } from '../app/Page';
+import { Champ, Segment, SelectNatif } from '../app/Champs';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
-// Axiom : les couleurs des calendriers et des événements restent en base (champ « color »,
-// renvoyé tel quel) mais ne sont plus affichées. Un calendrier se reconnaît à son nom.
+// Les couleurs des calendriers et des événements restent en base (champ « color »,
+// renvoyé tel quel) mais ne sont pas affichées. Un calendrier se reconnaît à son nom.
 const COULEUR_PAR_DEFAUT = '#6366f1';
 
-const LIBELLE = 'block text-ax-caption text-ax-fog mb-ax-half';
-const ACTION = 'min-h-ax-touch text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper transition-colors duration-ax-fast';
-
-// Icône d'une échéance dans le calendrier : coche (faite), horloge (rappel : test, examen), cercle (à rendre)
+// Icône d'une échéance : coche (faite), horloge (rappel : test, examen), cercle (à rendre)
 function symboleTache(t) {
-  const p = { 'aria-hidden': true, size: 13, strokeWidth: 2.2, className: 'inline-block align-[-2px] shrink-0' };
-  if (t.completed) return <CheckCircle2 {...p} className={`${p.className} text-ax-ok`} />;
-  return getTaskType(t.task_type).reminder ? <Clock {...p} /> : <Circle {...p} />;
+  const c = 'inline-block size-3 align-[-1px] shrink-0';
+  if (t.completed) return <CheckCircle2 aria-hidden="true" className={cn(c, 'text-success')} />;
+  return getTaskType(t.task_type).reminder ? <Clock aria-hidden="true" className={c} /> : <Circle aria-hidden="true" className={c} />;
 }
-// Barre Ember : échéance à rendre en retard ou dans moins de 48 h (non faite)
+// Échéance prioritaire : à rendre en retard ou dans moins de 48 h (non faite)
 function tachePrioritaire(t) {
   if (t.completed || !t.due_date) return false;
   const minutes = differenceInMinutes(parseISO(t.due_date), new Date());
   return minutes < 48 * 60 && (minutes >= 0 || !getTaskType(t.task_type).reminder);
+}
+
+function Actions({ onCancel, libelle = 'Enregistrer', disabled }) {
+  return (
+    <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
+      <Button type="button" variant="outline" onClick={onCancel}>Annuler</Button>
+      <Button type="submit" disabled={disabled}>{libelle}</Button>
+    </div>
+  );
 }
 
 // ─── Formulaire événement ───────────────────────────────────────────────────
@@ -54,87 +70,71 @@ function EventForm({ initial = {}, calendars, onSave, onCancel, isRecurringSerie
     calendar_id: initial.calendar_id || calendars[0]?.id || '',
   });
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const valide = form.title.trim() && form.start_date && form.end_date;
 
   return (
-    <div className="flex flex-col gap-ax-2">
-      <div>
-        <label htmlFor="ev-titre" className={LIBELLE}>Titre</label>
-        <input id="ev-titre" className="input" value={form.title} onChange={e => set('title', e.target.value)}
-          placeholder="Ex : Cours de maths" autoFocus />
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valide) onSave({ ...form, update_series: updateSeries }); }}>
+      <Champ libelle="Titre">
+        <Input value={form.title} onChange={e => set('title', e.target.value)} placeholder="Ex. Cours de maths" autoFocus />
+      </Champ>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Champ libelle="Début">
+          <Input type="datetime-local" value={form.start_date} onChange={e => set('start_date', e.target.value)} />
+        </Champ>
+        <Champ libelle="Fin">
+          <Input type="datetime-local" value={form.end_date} onChange={e => set('end_date', e.target.value)} />
+        </Champ>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-ax-2">
-        <div>
-          <label htmlFor="ev-debut" className={LIBELLE}>Début</label>
-          <input id="ev-debut" className="input" type="datetime-local" value={form.start_date}
-            onChange={e => set('start_date', e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="ev-fin" className={LIBELLE}>Fin</label>
-          <input id="ev-fin" className="input" type="datetime-local" value={form.end_date}
-            onChange={e => set('end_date', e.target.value)} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-ax-2">
-        <div>
-          <label htmlFor="ev-calendrier" className={LIBELLE}>Calendrier</label>
-          <select id="ev-calendrier" className="input" value={form.calendar_id} onChange={e => set('calendar_id', e.target.value)}>
+      <div className="grid grid-cols-2 gap-3">
+        <Champ libelle="Calendrier">
+          <SelectNatif value={form.calendar_id} onChange={e => set('calendar_id', e.target.value)}>
             {calendars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="ev-matiere" className={LIBELLE}>Matière</label>
-          <select id="ev-matiere" className="input" value={form.subject} onChange={e => set('subject', e.target.value)}>
-            <option value="">— Aucune —</option>
+          </SelectNatif>
+        </Champ>
+        <Champ libelle="Matière">
+          <SelectNatif value={form.subject} onChange={e => set('subject', e.target.value)}>
+            <option value="">Aucune</option>
             <SubjectOptions current={form.subject} />
-          </select>
-        </div>
+          </SelectNatif>
+        </Champ>
       </div>
-      <div>
-        <label htmlFor="ev-lieu" className={LIBELLE}>Lieu</label>
-        <input id="ev-lieu" className="input" value={form.location} onChange={e => set('location', e.target.value)}
-          placeholder="Ex : salle B03" />
+      <Champ libelle="Lieu">
+        <Input value={form.location} onChange={e => set('location', e.target.value)} placeholder="Ex. salle B03" />
+      </Champ>
+      <Champ libelle="Description">
+        <Textarea rows={2} value={form.description} onChange={e => set('description', e.target.value)} />
+      </Champ>
+      <div className="flex items-center gap-3">
+        <Checkbox id="ev-journee" checked={!!form.all_day} onCheckedChange={v => set('all_day', v === true)} />
+        <Label htmlFor="ev-journee" className="font-normal">Journée entière</Label>
       </div>
-      <div>
-        <label htmlFor="ev-description" className={LIBELLE}>Description</label>
-        <textarea id="ev-description" className="input resize-none" rows={2} value={form.description}
-          onChange={e => set('description', e.target.value)} />
-      </div>
-      <label className="flex items-center gap-ax-1 min-h-ax-touch">
-        <input type="checkbox" checked={form.all_day}
-          onChange={e => set('all_day', e.target.checked)} className="w-ax-2 h-ax-2 accent-ax-paper" />
-        <span className="text-ax-body">Journée entière</span>
-      </label>
       {isRecurringSeries && (
-        <label className="flex items-center gap-ax-1 min-h-ax-touch px-ax-2 border border-ax-slate rounded-ax-sm">
-          <input type="checkbox" checked={updateSeries}
-            onChange={e => setUpdateSeries(e.target.checked)} className="w-ax-2 h-ax-2 accent-ax-paper" />
-          <span className="text-ax-body">Appliquer à toutes les occurrences de la série</span>
-        </label>
+        <div className="flex items-center gap-3 rounded-lg border p-3">
+          <Checkbox id="ev-serie" checked={updateSeries} onCheckedChange={v => setUpdateSeries(v === true)} />
+          <Label htmlFor="ev-serie" className="font-normal">Appliquer à toutes les occurrences de la série</Label>
+        </div>
       )}
-      <div className="flex gap-ax-1 pt-ax-1 justify-end">
-        <button type="button" onClick={onCancel} className="btn-ghost">Annuler</button>
-        <button type="button" onClick={() => onSave({ ...form, update_series: updateSeries })} className="btn-primary">Enregistrer</button>
-      </div>
-    </div>
+      <Actions onCancel={onCancel} disabled={!valide} />
+    </form>
   );
 }
 
 // ─── Gestion calendriers ────────────────────────────────────────────────────
 function CalendarManager({ calendars, onRefresh, addToast }) {
-  const [creating, setCreating] = useState(false);
-  const [newCal, setNewCal]     = useState({ name: '', color: COULEUR_PAR_DEFAUT });
+  const [nom, setNom]           = useState('');
   const [sessions, setSessions] = useState({});
   const [openSess, setOpenSess] = useState(null);
 
-  const handleCreate = async () => {
-    if (!newCal.name.trim()) return;
-    await createCalendar(newCal);
-    setCreating(false); setNewCal({ name: '', color: COULEUR_PAR_DEFAUT });
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    if (!nom.trim()) return;
+    await createCalendar({ name: nom.trim(), color: COULEUR_PAR_DEFAUT });
+    setNom('');
     onRefresh(); addToast('Calendrier créé');
   };
 
   const handleDelete = async (cal) => {
-    if (!confirm(`Supprimer "${cal.name}" et TOUS ses événements ?`)) return;
+    if (!confirm(`Supprimer « ${cal.name} » et TOUS ses événements ?`)) return;
     await deleteCalendar(cal.id);
     onRefresh(); addToast('Calendrier supprimé');
   };
@@ -147,71 +147,68 @@ function CalendarManager({ calendars, onRefresh, addToast }) {
   };
 
   const handleDeleteSession = async (calId, sessionId, filename) => {
-    if (!confirm(`Supprimer l'import "${filename}" et tous ses événements ?`)) return;
+    if (!confirm(`Supprimer l'import « ${filename} » et tous ses événements ?`)) return;
     await deleteImportSession(calId, sessionId);
     const res = await getImportSessions(calId);
     setSessions(s => ({ ...s, [calId]: res.data }));
     onRefresh(); addToast('Import supprimé');
   };
 
+  const basculer = (cal) => updateCalendar(cal.id, { ...cal, visible: !cal.visible }).then(onRefresh);
+
   return (
-    <div className="flex flex-col gap-ax-1">
-      {calendars.map(cal => (
-        <div key={cal.id} className="border border-ax-iron rounded-ax-sm">
-          <div className="flex items-center gap-ax-2 px-ax-2 bg-ax-graphite">
-            <div className="flex-1 min-w-0 py-ax-1">
-              <p className="text-ax-body text-ax-paper">{cal.name}</p>
-              <p className="text-ax-caption text-ax-steel">{cal.event_count} événement(s)</p>
+    <div className="flex flex-col gap-4">
+      <ul className="rounded-xl border divide-y overflow-hidden">
+        {calendars.map(cal => (
+          <li key={cal.id}>
+            <div className="flex items-center gap-2 pl-1 pr-1 py-1">
+              <Button variant="ghost" size="icon" onClick={() => basculer(cal)} aria-pressed={!!cal.visible}
+                aria-label={cal.visible ? `Masquer « ${cal.name} »` : `Afficher « ${cal.name} »`}
+                className={cal.visible ? 'text-primary' : 'text-muted-foreground'}>
+                {cal.visible ? <Eye /> : <EyeOff />}
+              </Button>
+              <div className="flex-1 min-w-0">
+                <p className={cn('text-sm font-medium truncate', !cal.visible && 'text-muted-foreground')}>{cal.name}</p>
+                <p className="text-xs text-muted-foreground">{cal.event_count} événement(s)</p>
+              </div>
+              <MenuSecondaire discret libelle={`Actions pour « ${cal.name} »`} items={[
+                cal.session_count > 0 && { libelle: openSess === cal.id ? 'Masquer les imports' : `Imports (${cal.session_count})`, icone: Upload, onClick: () => loadSessions(cal.id) },
+                { libelle: 'Supprimer le calendrier', icone: Trash2, destructif: true, onClick: () => handleDelete(cal) },
+              ]} />
             </div>
-            {cal.session_count > 0 && (
-              <button type="button" onClick={() => loadSessions(cal.id)} className={ACTION} aria-expanded={openSess === cal.id}>
-                {openSess === cal.id ? 'Fermer' : `Imports (${cal.session_count})`}
-              </button>
+            {openSess === cal.id && sessions[cal.id] && (
+              <ul className="bg-muted/50 border-t divide-y">
+                {sessions[cal.id].length === 0
+                  ? <li className="px-4 py-3 text-sm text-muted-foreground">Aucun import.</li>
+                  : sessions[cal.id].map(s => (
+                    <li key={s.id} className="flex items-center gap-2 pl-4 pr-1 py-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm truncate">{s.filename}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.imported_count} événements · {format(parseISO(s.created_at), 'd MMM yyyy HH:mm', { locale: fr })}
+                        </p>
+                      </div>
+                      <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive"
+                        aria-label={`Supprimer l'import « ${s.filename} »`} onClick={() => handleDeleteSession(cal.id, s.id, s.filename)}>
+                        <Trash2 />
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
             )}
-            <button type="button" onClick={() => handleDelete(cal)} className={ACTION}>Supprimer</button>
-          </div>
+          </li>
+        ))}
+      </ul>
 
-          {openSess === cal.id && sessions[cal.id] && (
-            <div className="border-t border-ax-iron p-ax-2 flex flex-col gap-ax-1">
-              <p className="text-ax-caption text-ax-steel">Imports</p>
-              {sessions[cal.id].length === 0
-                ? <p className="text-ax-caption text-ax-steel">Aucun import.</p>
-                : sessions[cal.id].map(s => (
-                  <div key={s.id} className="flex items-center gap-ax-2 border-b border-ax-iron last:border-0">
-                    <div className="flex-1 min-w-0 py-ax-half">
-                      <p className="text-ax-caption text-ax-paper truncate">{s.filename}</p>
-                      <p className="text-ax-caption text-ax-steel">
-                        {s.imported_count} événements · {format(parseISO(s.created_at), 'd MMM yyyy HH:mm', { locale: fr })}
-                      </p>
-                    </div>
-                    <button type="button" onClick={() => handleDeleteSession(cal.id, s.id, s.filename)} className={ACTION}>
-                      Supprimer l'import
-                    </button>
-                  </div>
-                ))
-              }
-            </div>
-          )}
-        </div>
-      ))}
-
-      {creating ? (
-        <div className="flex flex-col sm:flex-row gap-ax-1 border border-ax-slate rounded-ax-sm p-ax-1">
-          <label htmlFor="nouveau-calendrier" className="ax-sr-only">Nom du calendrier</label>
-          <input id="nouveau-calendrier" className="input flex-1" placeholder="Nom du calendrier" autoFocus
-            value={newCal.name} onChange={e => setNewCal(n => ({ ...n, name: e.target.value }))}
-            onKeyDown={e => e.key === 'Enter' && handleCreate()} />
-          <button type="button" onClick={handleCreate} className="btn-secondaire">Créer</button>
-          <button type="button" onClick={() => setCreating(false)} className="btn-ghost">Annuler</button>
-        </div>
-      ) : (
-        <button type="button" onClick={() => setCreating(true)} className="btn-secondaire">Nouveau calendrier</button>
-      )}
+      <form onSubmit={handleCreate} className="flex gap-2">
+        <Input aria-label="Nom du nouveau calendrier" placeholder="Nouveau calendrier" value={nom} onChange={e => setNom(e.target.value)} />
+        <Button type="submit" variant="secondary" disabled={!nom.trim()}><Plus />Créer</Button>
+      </form>
     </div>
   );
 }
 
-// ─── Modal import ICS ───────────────────────────────────────────────────────
+// ─── Import ICS ─────────────────────────────────────────────────────────────
 function ImportModal({ calendars, onImport, onClose }) {
   const [calId, setCalId]           = useState(calendars[0]?.id || '');
   const [file, setFile]             = useState(null);
@@ -219,7 +216,8 @@ function ImportModal({ calendars, onImport, onClose }) {
   const [rangeEnd, setRangeEnd]     = useState(format(addDays(new Date(), 730), 'yyyy-MM-dd'));
   const [loading, setLoading]       = useState(false);
 
-  const handle = async () => {
+  const handle = async (e) => {
+    e.preventDefault();
     if (!file || !calId) return;
     setLoading(true);
     const fd = new FormData();
@@ -233,193 +231,168 @@ function ImportModal({ calendars, onImport, onClose }) {
   };
 
   return (
-    <div className="flex flex-col gap-ax-2">
-      <div>
-        <label htmlFor="ics-fichier" className={LIBELLE}>Fichier .ics</label>
-        <input id="ics-fichier" type="file" accept=".ics"
-          className="block w-full text-ax-body text-ax-fog file:mr-ax-2 file:min-h-ax-touch file:px-ax-2 file:rounded-ax-sm
-            file:border file:border-ax-slate file:bg-transparent file:text-ax-paper file:font-ax-mono cursor-pointer"
-          onChange={e => setFile(e.target.files[0])} />
-      </div>
-      <div>
-        <label htmlFor="ics-calendrier" className={LIBELLE}>Importer dans</label>
-        <select id="ics-calendrier" className="input" value={calId} onChange={e => setCalId(e.target.value)}>
+    <form className="flex flex-col gap-4" onSubmit={handle}>
+      <Champ libelle="Fichier .ics">
+        <Input type="file" accept=".ics" className="h-auto py-2" onChange={e => setFile(e.target.files[0])} />
+      </Champ>
+      <Champ libelle="Importer dans">
+        <SelectNatif value={calId} onChange={e => setCalId(e.target.value)}>
           {calendars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        </SelectNatif>
+      </Champ>
+      <div className="grid grid-cols-2 gap-3">
+        <Champ libelle="Du"><Input type="date" value={rangeStart} onChange={e => setRangeStart(e.target.value)} /></Champ>
+        <Champ libelle="Au"><Input type="date" value={rangeEnd} onChange={e => setRangeEnd(e.target.value)} /></Champ>
       </div>
-      <div className="grid grid-cols-2 gap-ax-2">
-        <div>
-          <label htmlFor="ics-du" className={LIBELLE}>Du</label>
-          <input id="ics-du" className="input" type="date" value={rangeStart} onChange={e => setRangeStart(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="ics-au" className={LIBELLE}>Au</label>
-          <input id="ics-au" className="input" type="date" value={rangeEnd} onChange={e => setRangeEnd(e.target.value)} />
-        </div>
-      </div>
-      <p className="text-ax-caption text-ax-fog border-l-ax-bar border-l-ax-iron pl-ax-2">
+      <p className="text-sm text-muted-foreground rounded-lg bg-muted px-3 py-2">
         Les répétitions hebdomadaires (RRULE) et les jours exclus (vacances, fériés) sont gérés automatiquement.
         Tu peux réimporter le même fichier sans créer de doublons.
       </p>
-      <div className="flex gap-ax-1 justify-end pt-ax-1">
-        <button type="button" onClick={onClose} className="btn-ghost">Annuler</button>
-        <button type="button" onClick={handle} disabled={!file || loading} className="btn-primary">
-          {loading ? 'Import en cours…' : 'Importer'}
-        </button>
-      </div>
-    </div>
+      <Actions onCancel={onClose} disabled={!file || loading} libelle={loading ? 'Import en cours…' : 'Importer'} />
+    </form>
   );
 }
 
-// Bloc d'événement positionné dans la grille horaire (neutre : plus de couleur)
+// Bloc d'événement positionné dans la grille horaire
 function BlocEvenement({ ev, top, height, onClick, grand = false }) {
   return (
     <button type="button"
       onClick={e => { e.stopPropagation(); onClick(ev); }}
-      style={{ position: 'absolute', top: top + 'px', height: height + 'px', left: 'var(--hairline)', right: 'var(--hairline)' }}
-      className="text-left bg-ax-carbon border border-ax-slate border-l-ax-bar border-l-ax-fog rounded-ax-sm px-ax-half overflow-hidden z-10 hover:border-ax-fog transition-colors duration-ax-fast">
-      <p className={`${grand ? 'text-ax-body' : 'text-ax-caption'} font-bold leading-tight truncate text-ax-paper`}>{ev.title}</p>
-      <p className="text-ax-caption leading-tight truncate text-ax-fog">
+      style={{ position: 'absolute', top: top + 'px', height: height + 'px', left: 2, right: 2 }}
+      className="text-left rounded-md border border-primary/25 border-l-[3px] border-l-primary bg-primary-soft text-primary-soft-foreground px-1.5 py-0.5 overflow-hidden z-10 hover:brightness-95 transition">
+      <p className={cn(grand ? 'text-sm' : 'text-xs', 'font-semibold leading-tight truncate')}>{ev.title}</p>
+      <p className="text-[11px] leading-tight truncate opacity-80">
         {format(parseISO(ev.start_date), 'HH:mm')}–{format(parseISO(ev.end_date), 'HH:mm')}
         {ev.location && ` · ${ev.location}`}
       </p>
-      {grand && ev.subject && height > 52 && <p className="text-ax-caption leading-tight text-ax-steel">{ev.subject}</p>}
+      {grand && ev.subject && height > 52 && <p className="text-[11px] leading-tight opacity-70">{ev.subject}</p>}
     </button>
   );
 }
 
-// Échéance affichée dans le calendrier : symbole, matière en gras (repère principal), titre ;
-// barre Ember si prioritaire. Le titre passe en Fog pour laisser ressortir la matière.
+// Échéance affichée dans le calendrier : symbole, matière en gras, titre ; orange si prioritaire
 function PuceTache({ t, className = '', onClick }) {
   const tt = getTaskType(t.task_type);
+  const prio = tachePrioritaire(t);
   return (
     <span onClick={onClick}
-      className={`block truncate text-ax-caption px-ax-half border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-alerte' : 'border-l-transparent'}
-        ${t.completed ? 'text-ax-steel line-through' : 'text-ax-fog'} ${className}`}
+      className={cn('block truncate text-[11px] leading-snug px-1 py-0.5 rounded',
+        prio ? 'bg-warning-soft text-warning-foreground' : 'bg-muted text-muted-foreground',
+        t.completed && 'line-through opacity-70', className)}
       title={`${tt.label}${t.subject ? ` ${t.subject}` : ''} : ${t.title}${t.completed ? ' (terminé)' : ''}`}>
-      <span aria-hidden="true">{symboleTache(t)} </span>
-      {t.subject && <span className={`font-bold ${t.completed ? '' : 'text-ax-paper'}`}>{t.subject} </span>}
+      {symboleTache(t)}{' '}
+      {t.subject && <span className="font-semibold">{t.subject} </span>}
       {t.title}
     </span>
   );
 }
 
-// ─── Vue semaine ────────────────────────────────────────────────────────────
+// ─── Grille horaire ─────────────────────────────────────────────────────────
 const SLOT_MINUTES = 45;       // taille d'un créneau en minutes
 const DAY_START    = 7 * 60;   // 7h00 en minutes
 const DAY_END      = 22 * 60;  // 22h00 en minutes
 const SLOT_HEIGHT  = 48;       // px par créneau
-const COLONNES_SEMAINE = 'var(--space-6) repeat(7, minmax(0, 1fr))';
+const COL_HEURES   = '3rem';
+const COLONNES_SEMAINE = `${COL_HEURES} repeat(7, minmax(0, 1fr))`;
+const SLOTS = [];
+for (let m = DAY_START; m < DAY_END; m += SLOT_MINUTES) SLOTS.push(m);
 
 function timeToMinutes(date) {
   return date.getHours() * 60 + date.getMinutes();
 }
 
+function positionner(ev, min) {
+  const startM = Math.max(timeToMinutes(parseISO(ev.start_date)), DAY_START);
+  const endM   = Math.min(timeToMinutes(parseISO(ev.end_date)),   DAY_END);
+  const top    = ((startM - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
+  const height = Math.max(((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT, min);
+  return { top, height };
+}
+
+function ColonneHeures({ toutes = true }) {
+  return (
+    <div className="border-r">
+      {SLOTS.map((m) => {
+        const h = Math.floor(m / 60), min = m % 60, isHour = min === 0;
+        return (
+          <div key={m} style={{ height: SLOT_HEIGHT }}
+            className={cn('flex items-start justify-end pr-1.5 pt-1 border-t', !isHour && 'border-border/40')}>
+            {(isHour || toutes) && (
+              <span className={cn('text-[11px] leading-none tabular-nums', isHour ? 'text-muted-foreground' : 'text-muted-foreground/60')}>
+                {isHour ? `${h}h` : `${h}h${String(min).padStart(2, '0')}`}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Creneaux({ jour, onSlotClick }) {
+  return SLOTS.map((m) => (
+    <div key={m} style={{ height: SLOT_HEIGHT }}
+      onClick={() => onSlotClick(jour, Math.floor(m / 60))}
+      className={cn('cursor-pointer hover:bg-accent/60 transition-colors border-t', m % 60 !== 0 && 'border-border/40')} />
+  ));
+}
+
+function useDefilementVers8h(dep) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ((8 * 60 - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
+  }, [dep]);
+  return ref;
+}
+
+// ─── Vue semaine ────────────────────────────────────────────────────────────
 function WeekView({ currentDate, events, tasks = [], onEventClick, onSlotClick }) {
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const days  = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const scrollRef = React.useRef(null);
-
-  // Génère tous les créneaux de 45 min entre DAY_START et DAY_END
-  const slots = [];
-  for (let m = DAY_START; m < DAY_END; m += SLOT_MINUTES) {
-    slots.push(m);
-  }
-
-  // Scroll automatique vers 8h au chargement
-  React.useEffect(() => {
-    if (scrollRef.current) {
-      const scrollTo = ((8 * 60 - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
-      scrollRef.current.scrollTop = scrollTo;
-    }
-  }, []);
-
-  // Positionne un événement dans la grille (top + height en px)
-  function eventStyle(ev) {
-    const start   = parseISO(ev.start_date);
-    const end     = parseISO(ev.end_date);
-    const startM  = Math.max(timeToMinutes(start), DAY_START);
-    const endM    = Math.min(timeToMinutes(end),   DAY_END);
-    const top     = ((startM - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
-    const height  = Math.max(((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT, 20);
-    return { top, height };
-  }
+  const scrollRef = useDefilementVers8h();
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
-      {/* En-têtes jours — fixes, ne défilent pas */}
-      <div className="bg-ax-carbon border-b border-ax-iron flex-shrink-0 z-20"
-        style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
-        <div className="border-r border-ax-iron" />
+      {/* En-têtes jours, fixes */}
+      <div className="bg-card border-b shrink-0 z-20" style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
+        <div className="border-r" />
         {days.map(day => (
-          <div key={day.toISOString()} className="py-ax-half text-center border-r border-ax-iron last:border-0">
-            <p className="text-ax-caption text-ax-steel">{format(day, 'EEE', { locale: fr })}</p>
-            <span className={`text-ax-body inline-flex w-ax-4 h-ax-4 items-center justify-center rounded-full
-              ${isToday(day) ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-chalk'}`}>
+          <div key={day.toISOString()} className="py-1.5 flex flex-col items-center border-r last:border-0">
+            <p className="text-xs text-muted-foreground first-letter:uppercase">{format(day, 'EEE', { locale: fr })}</p>
+            <span className={cn('text-sm inline-flex size-7 items-center justify-center rounded-full tabular-nums',
+              isToday(day) ? 'bg-primary text-primary-foreground font-semibold' : 'font-medium')}>
               {format(day, 'd')}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Rangée échéances — fixe sous les en-têtes */}
+      {/* Rangée échéances, fixe sous les en-têtes */}
       {tasks.some(t => t.due_date && days.some(d => isSameDay(parseISO(t.due_date), d))) && (
-        <div className="bg-ax-carbon border-b border-ax-iron flex-shrink-0 z-20"
-          style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
-          <div className="border-r border-ax-iron" />
-          {days.map(day => {
-            const dayTasks = tasks.filter(t => t.due_date && isSameDay(parseISO(t.due_date), day));
-            return (
-              <div key={day.toISOString()} className="p-ax-half border-r border-ax-iron last:border-0 flex flex-col gap-ax-half">
-                {dayTasks.map(t => <PuceTache key={t.id} t={t} />)}
-              </div>
-            );
-          })}
+        <div className="bg-card border-b shrink-0 z-20" style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
+          <div className="border-r" />
+          {days.map(day => (
+            <div key={day.toISOString()} className="p-1 border-r last:border-0 flex flex-col gap-1 min-w-0">
+              {tasks.filter(t => t.due_date && isSameDay(parseISO(t.due_date), day)).map(t => <PuceTache key={t.id} t={t} />)}
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Corps de la grille — défilant */}
+      {/* Corps de la grille, défilant */}
       <div ref={scrollRef} className="overflow-auto flex-1">
-      <div className="relative" style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
-        {/* Colonne heures */}
-        <div className="border-r border-ax-iron">
-          {slots.map((m) => {
-            const h   = Math.floor(m / 60);
-            const min = m % 60;
-            const isHour = min === 0;
-            return (
-              <div key={m} style={{ height: SLOT_HEIGHT }}
-                className={`flex items-start justify-end pr-ax-1 pt-ax-half border-t ${isHour ? 'border-ax-iron' : 'border-ax-iron/40'}`}>
-                <span className={`text-ax-caption leading-none ${isHour ? 'text-ax-steel' : 'text-ax-pewter'}`}>
-                  {isHour ? `${h}h` : `${h}h${String(min).padStart(2, '0')}`}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Colonnes jours */}
-        {days.map(day => {
-          const dayEvents = events.filter(e => isSameDay(parseISO(e.start_date), day));
-          return (
-            <div key={day.toISOString()} className="border-r border-ax-iron/60 last:border-0 relative">
-              {/* Lignes de créneaux cliquables */}
-              {slots.map((m) => (
-                <div key={m} style={{ height: SLOT_HEIGHT }}
-                  onClick={() => onSlotClick(day, Math.floor(m / 60))}
-                  className={`cursor-pointer hover:bg-ax-graphite transition-colors duration-ax-fast border-t ${m % 60 === 0 ? 'border-ax-iron' : 'border-ax-iron/40'}`}
-                />
-              ))}
-
-              {/* Événements positionnés en absolu */}
-              {dayEvents.map(ev => {
-                const { top, height } = eventStyle(ev);
+        <div className="relative" style={{ display: 'grid', gridTemplateColumns: COLONNES_SEMAINE }}>
+          <ColonneHeures />
+          {days.map(day => (
+            <div key={day.toISOString()} className="border-r border-border/60 last:border-0 relative">
+              <Creneaux jour={day} onSlotClick={onSlotClick} />
+              {events.filter(e => isSameDay(parseISO(e.start_date), day)).map(ev => {
+                const { top, height } = positionner(ev, 20);
                 return <BlocEvenement key={ev.id} ev={ev} top={top} height={height} onClick={onEventClick} />;
               })}
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -427,69 +400,25 @@ function WeekView({ currentDate, events, tasks = [], onEventClick, onSlotClick }
 
 // ─── Vue jour (mobile) ──────────────────────────────────────────────────────
 function DayView({ currentDate, events, tasks = [], onEventClick, onSlotClick }) {
-  const scrollRef = React.useRef(null);
-
-  const slots = [];
-  for (let m = DAY_START; m < DAY_END; m += SLOT_MINUTES) slots.push(m);
-
-  // Scroll vers 8h à chaque changement de jour
-  React.useEffect(() => {
-    if (scrollRef.current) {
-      const scrollTo = ((8 * 60 - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
-      scrollRef.current.scrollTop = scrollTo;
-    }
-  }, [currentDate]);
-
-  function eventStyle(ev) {
-    const start  = parseISO(ev.start_date);
-    const end    = parseISO(ev.end_date);
-    const startM = Math.max(timeToMinutes(start), DAY_START);
-    const endM   = Math.min(timeToMinutes(end),   DAY_END);
-    const top    = ((startM - DAY_START) / SLOT_MINUTES) * SLOT_HEIGHT;
-    const height = Math.max(((endM - startM) / SLOT_MINUTES) * SLOT_HEIGHT, 28);
-    return { top, height };
-  }
-
+  const scrollRef = useDefilementVers8h(currentDate);
   const dayEvents = events.filter(e => isSameDay(parseISO(e.start_date), currentDate));
   const dayTasks  = tasks.filter(t => t.due_date && isSameDay(parseISO(t.due_date), currentDate));
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Échéances du jour */}
       {dayTasks.length > 0 && (
-        <div className="bg-ax-carbon border-b border-ax-iron flex-shrink-0 px-ax-2 py-ax-1 flex flex-col gap-ax-half">
-          <p className="text-ax-caption text-ax-steel">Devoirs et évaluations</p>
-          {dayTasks.map(t => <PuceTache key={t.id} t={t} className="text-ax-body py-ax-half" />)}
+        <div className="bg-card border-b shrink-0 px-3 py-2 flex flex-col gap-1">
+          <p className="text-xs font-medium text-muted-foreground">Devoirs et évaluations</p>
+          {dayTasks.map(t => <PuceTache key={t.id} t={t} className="text-sm py-1 px-2" />)}
         </div>
       )}
-
-      {/* Grille horaire défilante */}
       <div ref={scrollRef} className="overflow-auto flex-1">
-        <div className="relative" style={{ display: 'grid', gridTemplateColumns: 'var(--space-6) minmax(0, 1fr)' }}>
-          {/* Colonne heures */}
-          <div className="border-r border-ax-iron">
-            {slots.map(m => {
-              const isHour = m % 60 === 0;
-              return (
-                <div key={m} style={{ height: SLOT_HEIGHT }}
-                  className={`flex items-start justify-end pr-ax-1 pt-ax-half border-t ${isHour ? 'border-ax-iron' : 'border-ax-iron/40'}`}>
-                  {isHour && <span className="text-ax-caption text-ax-steel leading-none">{Math.floor(m / 60)}h</span>}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Colonne événements */}
+        <div className="relative" style={{ display: 'grid', gridTemplateColumns: `${COL_HEURES} minmax(0, 1fr)` }}>
+          <ColonneHeures toutes={false} />
           <div className="relative">
-            {slots.map(m => (
-              <div key={m} style={{ height: SLOT_HEIGHT }}
-                onClick={() => onSlotClick(currentDate, Math.floor(m / 60))}
-                className={`cursor-pointer hover:bg-ax-graphite transition-colors duration-ax-fast border-t ${m % 60 === 0 ? 'border-ax-iron' : 'border-ax-iron/40'}`}
-              />
-            ))}
-
+            <Creneaux jour={currentDate} onSlotClick={onSlotClick} />
             {dayEvents.map(ev => {
-              const { top, height } = eventStyle(ev);
+              const { top, height } = positionner(ev, 28);
               return <BlocEvenement key={ev.id} ev={ev} top={top} height={height} onClick={onEventClick} grand />;
             })}
           </div>
@@ -501,7 +430,7 @@ function DayView({ currentDate, events, tasks = [], onEventClick, onSlotClick })
 
 // ─── Composant principal ────────────────────────────────────────────────────
 export default function Calendar() {
-  const { addToast } = useStore();
+  const { addToast, creationDemandee, setCreationDemandee } = useStore();
   const [currentDate, setCurrentDate]   = useState(new Date());
   const [view, setView]                 = useState(() => window.innerWidth < 640 ? 'day' : 'week');
   const [events, setEvents]             = useState([]);
@@ -550,11 +479,10 @@ export default function Calendar() {
     end:   endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 }),
   });
 
-  const getEventsForDay = (day) =>
-    visibleEvents.filter(e => isSameDay(parseISO(e.start_date), day));
+  const getEventsForDay = (day) => visibleEvents.filter(e => isSameDay(parseISO(e.start_date), day));
+  const getTasksForDay = (day) => tasks.filter(t => t.due_date && isSameDay(parseISO(t.due_date), day));
 
-  const getTasksForDay = (day) =>
-    tasks.filter(t => t.due_date && isSameDay(parseISO(t.due_date), day));
+  const fermer = () => { setModal(null); setEditingEvent(null); };
 
   const handleSave = async (form) => {
     try {
@@ -571,15 +499,15 @@ export default function Calendar() {
         await createEvent(payload);
         addToast('Événement créé');
       }
-      setModal(null); setEditingEvent(null); fetchEvents();
-    } catch { addToast('Erreur lors de la sauvegarde', 'error'); }
+      fermer(); fetchEvents();
+    } catch { addToast("Impossible d'enregistrer l'événement", 'error'); }
   };
 
   const handleDelete = async (id) => {
     if (!confirm('Supprimer cet événement ?')) return;
     await deleteEvent(id);
     addToast('Événement supprimé');
-    fetchEvents(); setModal(null);
+    fetchEvents(); fermer();
   };
 
   const handleImport = async (fd) => {
@@ -592,15 +520,24 @@ export default function Calendar() {
     }
   };
 
+  // Nouveau créneau d'une heure : à l'heure cliquée, sinon à la prochaine heure pleine (aujourd'hui) ou à 8 h
   const openCreate = (day, hour) => {
-    const base = day || new Date();
-    if (hour !== undefined) base.setHours(hour, 0);
-    const iso  = format(base, "yyyy-MM-dd'T'HH:mm");
-    const isoEnd = format(addDays(base, 0), "yyyy-MM-dd'T'HH:mm").slice(0,13) +
-      `:${String((hour || 8) + 1).padStart(2,'0')}:00`.slice(0,6);
-    setEditingEvent({ start_date: iso, end_date: isoEnd.slice(0,16), calendar_id: calendars[0]?.id || '' });
+    const debut = new Date(day || new Date());
+    if (hour !== undefined) debut.setHours(hour, 0, 0, 0);
+    else if (day && !isToday(day)) debut.setHours(8, 0, 0, 0);
+    else debut.setHours(new Date().getHours() + 1, 0, 0, 0);
+    setEditingEvent({
+      start_date: debut.toISOString(),
+      end_date: addHours(debut, 1).toISOString(),
+      calendar_id: calendars[0]?.id || '',
+    });
     setModal('create');
   };
+
+  // « Nouvel événement » demandé depuis Aujourd'hui
+  useEffect(() => {
+    if (creationDemandee === 'calendar' && calendars.length) { setCreationDemandee(null); openCreate(); }
+  }, [creationDemandee, calendars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const navigate = (dir) => {
     if (view === 'month') setCurrentDate(d => dir > 0 ? addMonths(d, 1) : subMonths(d, 1));
@@ -611,108 +548,104 @@ export default function Calendar() {
   const periodLabel = view === 'month'
     ? format(currentDate, 'MMMM yyyy', { locale: fr })
     : view === 'week'
-      ? `Sem. du ${format(startOfWeek(currentDate, { weekStartsOn: 1 }), 'd MMM', { locale: fr })}`
+      ? `Semaine du ${format(startOfWeek(currentDate, { weekStartsOn: 1 }), 'd MMM', { locale: fr })}`
       : format(currentDate, 'EEEE d MMMM', { locale: fr });
+
+  const menu = [
+    { libelle: 'Gérer les calendriers', icone: CalendarCog, onClick: () => setModal('manage') },
+    { separateur: true },
+    { libelle: 'Importer un .ics', icone: Upload, onClick: () => setModal('import') },
+    { libelle: 'Exporter tout (.ics)', icone: Download, href: exportICS(), download: 'cours.ics' },
+  ];
+
+  const ouvrirEvenement = (ev) => { setEditingEvent(ev); setModal('edit'); };
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Calendriers — colonne cachée sur mobile */}
-      <aside className="hidden md:flex md:flex-col w-56 flex-shrink-0 border-r border-ax-iron overflow-hidden">
-        <div className="p-ax-2 flex flex-col gap-ax-1 overflow-y-auto flex-1">
-          <div className="flex items-center justify-between">
-            <p className="text-ax-caption text-ax-steel">Calendriers</p>
-            <button type="button" onClick={() => setModal('manage')} className={ACTION}>Gérer</button>
-          </div>
-          <ul className="flex flex-col">
-            {calendars.map(cal => (
-              <li key={cal.id}>
-                <button type="button" aria-pressed={!!cal.visible}
-                  onClick={() => updateCalendar(cal.id, { ...cal, visible: !cal.visible }).then(fetchCalendars)}
-                  className="w-full min-h-ax-touch flex items-center gap-ax-1 text-left hover:text-ax-paper transition-colors duration-ax-fast">
-                  {cal.visible ? <Eye aria-hidden="true" size={16} className="text-ax-ember-texte" /> : <EyeOff aria-hidden="true" size={16} className="text-ax-steel" />}
-                  <span className={`text-ax-body flex-1 truncate ${cal.visible ? 'text-ax-paper' : 'text-ax-steel'}`}>{cal.name}</span>
-                  <span className="text-ax-caption text-ax-steel">{cal.event_count}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="p-ax-2 border-t border-ax-iron flex flex-col gap-ax-half">
-          <button type="button" onClick={() => setModal('import')} className={`${ACTION} text-left`}>Importer .ics</button>
-          <a href={exportICS()} download="cours.ics" className={`${ACTION} inline-flex items-center`}>Exporter tout</a>
-        </div>
+      {/* Calendriers : colonne sur ordinateur */}
+      <aside className="hidden lg:flex lg:flex-col w-56 shrink-0 border-r bg-card/50 overflow-y-auto p-3 gap-1">
+        <p className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">Calendriers</p>
+        <ul className="flex flex-col gap-0.5">
+          {calendars.map(cal => (
+            <li key={cal.id}>
+              <button type="button" aria-pressed={!!cal.visible}
+                onClick={() => updateCalendar(cal.id, { ...cal, visible: !cal.visible }).then(fetchCalendars)}
+                className="w-full h-9 px-2 flex items-center gap-2 rounded-md text-left text-sm hover:bg-accent transition-colors">
+                {cal.visible ? <Eye aria-hidden="true" className="size-4 text-primary" /> : <EyeOff aria-hidden="true" className="size-4 text-muted-foreground" />}
+                <span className={cn('flex-1 truncate', !cal.visible && 'text-muted-foreground')}>{cal.name}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{cal.event_count}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </aside>
 
       {/* Contenu */}
-      <div className="flex-1 flex flex-col overflow-hidden p-ax-2 gap-ax-2 min-w-0">
-        {/* Barre de navigation — téléphone : ligne 1 période, ligne 2 vue + actions */}
-        <div className="flex flex-col gap-ax-1 flex-shrink-0 md:flex-row md:items-center md:justify-between md:flex-wrap">
-          <div className="flex items-center gap-ax-half min-w-0">
-            <button type="button" onClick={() => navigate(-1)} className="btn-ghost" aria-label="Période précédente">Préc.</button>
-            <h1 className="text-ax-heading-sm flex-1 md:flex-none min-w-0 truncate text-center first-letter:uppercase">{periodLabel}</h1>
-            <button type="button" onClick={() => navigate(1)} className="btn-ghost" aria-label="Période suivante">Suiv.</button>
-            <button type="button" onClick={() => setCurrentDate(new Date())} className="btn-ghost">Auj.</button>
-          </div>
-          <div className="flex items-center gap-ax-1">
-            <div className="flex border border-ax-slate rounded-ax-sm" role="group" aria-label="Vue">
-              {[
-                { id: 'month', label: 'Mois',  mobileHidden: false },
-                { id: 'week',  label: 'Sem.',  mobileHidden: true  },
-                { id: 'day',   label: 'Jour',  mobileHidden: false },
-              ].map(({ id, label, mobileHidden }) => (
-                <button type="button" key={id} onClick={() => setView(id)} aria-pressed={view === id}
-                  className={`min-h-ax-touch px-ax-2 text-ax-caption transition-colors duration-ax-fast
-                    ${view === id ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}
-                    ${mobileHidden ? 'hidden sm:block' : ''}`}>
-                  {label}
-                </button>
-              ))}
+      <div className="flex-1 flex flex-col overflow-hidden px-3 md:px-6 pt-3 md:pt-6 pb-3 gap-3 min-w-0">
+        {/* En-tête : période et navigation ; vue, menu « ⋯ » et action principale */}
+        <div className="flex flex-col gap-3 shrink-0 md:flex-row md:items-center">
+          <div className="flex items-center gap-1 min-w-0 md:flex-1">
+            <h1 className="text-xl md:text-2xl font-semibold tracking-tight truncate first-letter:uppercase flex-1 md:flex-none">{periodLabel}</h1>
+            <div className="flex items-center md:ml-3">
+              <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Période précédente"><ChevronLeft /></Button>
+              <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>Aujourd'hui</Button>
+              <Button variant="ghost" size="icon" onClick={() => navigate(1)} aria-label="Période suivante"><ChevronRight /></Button>
             </div>
-            {/* Calendriers, import et export — téléphone (la colonne de gauche est cachée) */}
-            <button type="button" onClick={() => setModal('manage')} className={`md:hidden ${ACTION}`}>Calendriers</button>
-            <span className="flex-1 md:hidden" />
-            <button type="button" onClick={() => openCreate()} className="btn-primary" aria-label="Nouvel événement">
-              <span className="hidden sm:inline">Événement</span><span className="sm:hidden">Ajouter</span>
-            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Segment libelle="Vue" valeur={view} onChange={setView} className="flex-1 md:flex-none"
+              options={[
+                { valeur: 'month', libelle: 'Mois' },
+                ...(window.innerWidth >= 640 ? [{ valeur: 'week', libelle: 'Semaine' }] : []),
+                { valeur: 'day', libelle: 'Jour' },
+              ]} />
+            <MenuSecondaire items={menu} />
+            <Button onClick={() => openCreate()} className="hidden md:inline-flex"><Plus />Nouvel événement</Button>
           </div>
         </div>
 
         {/* Vue mois */}
         {view === 'month' && (
-          <div className="bg-ax-carbon border border-ax-iron rounded-ax-sm overflow-hidden flex-1 flex flex-col min-h-0">
-            <div className="grid grid-cols-7 border-b border-ax-iron flex-shrink-0">
+          <div className="bg-card border rounded-xl overflow-hidden flex-1 flex flex-col min-h-0">
+            <div className="grid grid-cols-7 border-b shrink-0">
               {['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(d => (
-                <div key={d} className="py-ax-half text-center text-ax-caption text-ax-steel">{d}</div>
+                <div key={d} className="py-1.5 text-center text-xs font-medium text-muted-foreground">{d}</div>
               ))}
             </div>
-            <div className="grid grid-cols-7 overflow-y-auto flex-1">
+            <div className="grid grid-cols-7 auto-rows-fr overflow-y-auto flex-1">
               {days.map((day, i) => {
                 const dayEvents = getEventsForDay(day);
                 const dayTasks  = getTasksForDay(day);
                 const total     = dayEvents.length + dayTasks.length;
+                const dansMois  = isSameMonth(day, currentDate);
                 return (
                   <div key={i}
-                    onClick={() => { setSelectedDay(day); setModal(total ? 'day' : null); if (!total) openCreate(day); }}
-                    className={`min-h-ax-12 p-ax-half border-b border-r border-ax-iron cursor-pointer min-w-0
-                      transition-colors duration-ax-fast hover:bg-ax-graphite
-                      ${!isSameMonth(day, currentDate) ? 'text-ax-pewter' : ''}
-                      ${i % 7 === 6 ? 'border-r-0' : ''}`}>
-                    <span className={`inline-flex w-ax-3 h-ax-3 items-center justify-center rounded-full text-ax-caption mb-ax-half
-                      ${isToday(day) ? 'bg-ax-paper text-ax-void font-bold' : isSameMonth(day, currentDate) ? 'text-ax-fog' : 'text-ax-pewter'}`}>
+                    onClick={() => { setSelectedDay(day); if (total) setModal('day'); else openCreate(day); }}
+                    className={cn('min-h-20 md:min-h-24 p-1 border-b border-r cursor-pointer min-w-0 hover:bg-accent/60 transition-colors',
+                      !dansMois && 'bg-muted/40', i % 7 === 6 && 'border-r-0')}>
+                    <span className={cn('inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums mb-0.5',
+                      isToday(day) ? 'bg-primary text-primary-foreground font-semibold' : dansMois ? 'font-medium' : 'text-muted-foreground/60')}>
                       {format(day, 'd')}
                     </span>
-                    <div className="flex flex-col gap-ax-half">
+                    {/* Téléphone : points ; ordinateur : titres */}
+                    {total > 0 && (
+                      <div className="flex md:hidden gap-0.5 px-1" aria-label={`${total} élément(s)`}>
+                        {dayEvents.slice(0, 3).map(ev => <span key={ev.id} className="size-1.5 rounded-full bg-primary" />)}
+                        {dayTasks.slice(0, 3).map(t => <span key={t.id} className={cn('size-1.5 rounded-full', tachePrioritaire(t) ? 'bg-warning' : 'bg-muted-foreground/50')} />)}
+                      </div>
+                    )}
+                    <div className="hidden md:flex flex-col gap-0.5">
                       {dayEvents.slice(0, 2).map(ev => (
                         <div key={ev.id}
-                          onClick={e => { e.stopPropagation(); setEditingEvent(ev); setModal('edit'); }}
-                          className="truncate text-ax-caption px-ax-half border-l-ax-bar border-l-ax-fog text-ax-chalk hover:text-ax-paper">
-                          {!ev.all_day && format(parseISO(ev.start_date), "HH'h'")} {ev.title}
+                          onClick={e => { e.stopPropagation(); ouvrirEvenement(ev); }}
+                          className="truncate text-[11px] leading-snug px-1 py-0.5 rounded bg-primary-soft text-primary-soft-foreground hover:brightness-95">
+                          {!ev.all_day && <span className="tabular-nums">{format(parseISO(ev.start_date), "HH'h'")} </span>}{ev.title}
                         </div>
                       ))}
                       {dayTasks.slice(0, 2).map(t => (
                         <PuceTache key={t.id} t={t} onClick={e => { e.stopPropagation(); setSelectedDay(day); setModal('day'); }} />
                       ))}
-                      {total > 4 && <div className="text-ax-caption text-ax-steel pl-ax-half">+{total - 4} autres</div>}
+                      {total > 4 && <div className="text-[11px] text-muted-foreground px-1">+{total - 4} autres</div>}
                     </div>
                   </div>
                 );
@@ -721,97 +654,98 @@ export default function Calendar() {
           </div>
         )}
 
-        {/* Vue semaine */}
         {view === 'week' && (
-          <div className="bg-ax-void border border-ax-iron rounded-ax-sm overflow-hidden flex-1">
-            <WeekView
-              currentDate={currentDate}
-              events={visibleEvents}
-              tasks={tasks}
-              onEventClick={ev => { setEditingEvent(ev); setModal('edit'); }}
-              onSlotClick={(day, hour) => openCreate(day, hour)}
-            />
+          <div className="bg-background border rounded-xl overflow-hidden flex-1">
+            <WeekView currentDate={currentDate} events={visibleEvents} tasks={tasks}
+              onEventClick={ouvrirEvenement} onSlotClick={(day, hour) => openCreate(day, hour)} />
           </div>
         )}
 
-        {/* Vue jour */}
         {view === 'day' && (
-          <div className="bg-ax-void border border-ax-iron rounded-ax-sm overflow-hidden flex-1">
-            <DayView
-              currentDate={currentDate}
-              events={visibleEvents}
-              tasks={tasks}
-              onEventClick={ev => { setEditingEvent(ev); setModal('edit'); }}
-              onSlotClick={(day, hour) => openCreate(day, hour)}
-            />
+          <div className="bg-background border rounded-xl overflow-hidden flex-1">
+            <DayView currentDate={currentDate} events={visibleEvents} tasks={tasks}
+              onEventClick={ouvrirEvenement} onSlotClick={(day, hour) => openCreate(day, hour)} />
           </div>
         )}
       </div>
 
-      {/* Modal créer/éditer */}
-      <Modal open={modal === 'create' || modal === 'edit'}
-        onClose={() => { setModal(null); setEditingEvent(null); }}
+      {/* Action principale sur téléphone : bouton flottant au-dessus de la barre d'onglets */}
+      <Button onClick={() => openCreate(view === 'day' ? currentDate : undefined)} size="lg"
+        className="md:hidden fixed z-30 right-4 h-12 rounded-full px-5 shadow-lg
+          bottom-[calc(var(--nav-bottom-height)+env(safe-area-inset-bottom,0px)+16px)]">
+        <Plus />Nouvel événement
+      </Button>
+
+      {/* Créer / modifier */}
+      <Modal open={modal === 'create' || modal === 'edit'} onClose={fermer}
         title={modal === 'edit' ? "Modifier l'événement" : 'Nouvel événement'}>
-        <EventForm initial={editingEvent || {}} calendars={calendars}
-          onSave={handleSave} onCancel={() => { setModal(null); setEditingEvent(null); }}
-          isRecurringSeries={modal === 'edit' && !!editingEvent?.recurrence_group} />
-        {modal === 'edit' && editingEvent && (
-          <div className="mt-ax-2 pt-ax-2 border-t border-ax-iron flex flex-col gap-ax-1 items-start">
-            {editingEvent.recurrence_group && <Tag>Série récurrente</Tag>}
-            {editingEvent.location && <p className="text-ax-caption text-ax-fog">{editingEvent.location}</p>}
-            {editingEvent.import_session_id && !editingEvent.recurrence_group && <Tag>Importé d'un .ics</Tag>}
-            <button type="button" onClick={() => handleDelete(editingEvent.id)}
-              className="min-h-ax-touch text-ax-caption font-bold text-ax-paper underline underline-offset-4 hover:text-ax-fog">
-              Supprimer cet événement
-            </button>
+        {modal === 'edit' && editingEvent && (editingEvent.recurrence_group || editingEvent.import_session_id) && (
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {editingEvent.recurrence_group && <Badge variant="secondary"><Repeat />Série récurrente</Badge>}
+            {editingEvent.import_session_id && <Badge variant="secondary"><Upload />Importé d'un .ics</Badge>}
           </div>
+        )}
+        <EventForm key={editingEvent?.id || editingEvent?.start_date || 'nouveau'} initial={editingEvent || {}} calendars={calendars}
+          onSave={handleSave} onCancel={fermer}
+          isRecurringSeries={modal === 'edit' && !!editingEvent?.recurrence_group} />
+        {modal === 'edit' && editingEvent?.id && (
+          <Button variant="ghost" className="w-full mt-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={() => handleDelete(editingEvent.id)}>
+            <Trash2 />Supprimer cet événement
+          </Button>
         )}
       </Modal>
 
-      {/* Modal jour */}
+      {/* Détail d'un jour (vue mois) */}
       <Modal open={modal === 'day'} onClose={() => setModal(null)}
-        title={selectedDay ? format(selectedDay, 'EEEE d MMMM', { locale: fr }) : ''}>
-        <div className="flex flex-col gap-ax-1">
-          {selectedDay && getEventsForDay(selectedDay)
-            .sort((a,b) => new Date(a.start_date) - new Date(b.start_date))
-            .map(ev => (
-              <button type="button" key={ev.id}
-                className="text-left flex items-center gap-ax-2 p-ax-2 rounded-ax-sm border border-ax-iron border-l-ax-bar border-l-ax-fog bg-ax-graphite hover:border-ax-slate"
-                onClick={() => { setEditingEvent(ev); setModal('edit'); }}>
-                <div className="flex-1 min-w-0">
-                  <p className="text-ax-body text-ax-paper">{ev.title}</p>
-                  <p className="text-ax-caption text-ax-fog">
-                    {ev.all_day ? 'Journée entière'
-                      : `${format(parseISO(ev.start_date), 'HH:mm')} – ${format(parseISO(ev.end_date), 'HH:mm')}`}
-                    {ev.location && ` · ${ev.location}`}
-                  </p>
-                </div>
-                <span className="text-ax-caption text-ax-steel">Modifier</span>
-              </button>
-            ))}
+        title={selectedDay ? format(selectedDay, 'EEEE d MMMM', { locale: fr }).replace(/^./, c => c.toUpperCase()) : ''}>
+        <div className="flex flex-col gap-4">
+          {selectedDay && getEventsForDay(selectedDay).length > 0 && (
+            <ul className="rounded-xl border divide-y overflow-hidden">
+              {getEventsForDay(selectedDay)
+                .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))
+                .map(ev => (
+                  <li key={ev.id}>
+                    <button type="button" onClick={() => ouvrirEvenement(ev)}
+                      className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
+                      <span className="w-1 self-stretch rounded-full bg-primary" aria-hidden="true" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{ev.title}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {ev.all_day ? 'Journée entière'
+                            : `${format(parseISO(ev.start_date), 'HH:mm')} – ${format(parseISO(ev.end_date), 'HH:mm')}`}
+                          {ev.location && ` · ${ev.location}`}
+                        </p>
+                      </div>
+                      <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
 
           {selectedDay && getTasksForDay(selectedDay).length > 0 && (
-            <div className="pt-ax-1 flex flex-col gap-ax-1">
-              <p className="text-ax-caption text-ax-steel">Devoirs et évaluations</p>
-              {getTasksForDay(selectedDay).map(t => {
-                const tt = getTaskType(t.task_type);
-                return (
-                  <div key={t.id}
-                    className={`flex items-center gap-ax-2 p-ax-2 rounded-ax-sm bg-ax-graphite border-l-ax-bar ${tachePrioritaire(t) ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
-                    <span aria-hidden="true" className={t.completed ? 'text-ax-ok' : 'text-ax-fog'}>{symboleTache(t)}</span>
-                    <div className="flex-1 min-w-0 flex flex-col gap-ax-half">
-                      <Matiere matiere={t.subject} type={tt.label} />
-                      <p className={`text-ax-body ${t.completed ? 'line-through text-ax-steel' : 'text-ax-paper'}`}>{t.title}</p>
-                      {t.due_date && <p className="text-ax-caption text-ax-fog">{format(parseISO(t.due_date), 'HH:mm')}</p>}
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-medium text-muted-foreground">Devoirs et évaluations</p>
+              <ul className="rounded-xl border divide-y overflow-hidden">
+                {getTasksForDay(selectedDay).map(t => (
+                  <li key={t.id} className="flex items-start gap-3 px-4 py-3">
+                    <span className={cn('mt-1', tachePrioritaire(t) ? 'text-warning' : 'text-muted-foreground')}>{symboleTache(t)}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-muted-foreground">
+                        {t.subject && <span className="font-semibold text-foreground/80">{t.subject} · </span>}{getTaskType(t.task_type).label}
+                      </p>
+                      <p className={cn('font-medium break-words', t.completed && 'line-through text-muted-foreground')}>{t.title}</p>
+                      <p className="text-sm text-muted-foreground">{format(parseISO(t.due_date), 'HH:mm')}</p>
                     </div>
-                    {t.completed && <Tag>Fait</Tag>}
-                  </div>
-                );
-              })}
+                    {t.completed && <Badge variant="secondary">Fait</Badge>}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
-          <button type="button" onClick={() => openCreate(selectedDay)} className="btn-primary w-full mt-ax-1">Ajouter un événement</button>
+          <Button variant="outline" onClick={() => openCreate(selectedDay)}><Plus />Ajouter un événement ce jour</Button>
         </div>
       </Modal>
 
@@ -819,12 +753,8 @@ export default function Calendar() {
         <ImportModal calendars={calendars} onImport={handleImport} onClose={() => setModal(null)} />
       </Modal>
 
-      <Modal open={modal === 'manage'} onClose={() => { setModal(null); fetchCalendars(); }}
-        title="Gérer les calendriers">
-        <div className="flex flex-wrap gap-ax-1 mb-ax-2">
-          <button type="button" onClick={() => setModal('import')} className="btn-secondaire">Importer un .ics</button>
-          <a href={exportICS()} download="cours.ics" className="btn-secondaire">Exporter tout</a>
-        </div>
+      <Modal open={modal === 'manage'} onClose={() => { setModal(null); fetchCalendars(); }} title="Calendriers"
+        description="Afficher, masquer, supprimer ; gérer les imports .ics.">
         <CalendarManager calendars={calendars} onRefresh={fetchCalendars} addToast={addToast} />
       </Modal>
     </div>

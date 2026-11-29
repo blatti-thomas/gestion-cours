@@ -12,7 +12,8 @@
       (function () {
         try {
           var t = localStorage.getItem('theme');
-          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+          var sombre = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (sombre) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>
@@ -24,7 +25,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=3" />
     <title>Gestion de Cours</title>
   </head>
-  <body class="bg-ax-void text-ax-paper font-sans antialiased">
+  <body>
     <div id="root"></div>
     <script>
       // Force la mise à jour du SW à chaque chargement.

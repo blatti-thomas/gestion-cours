@@ -1,56 +1,72 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Archive, ExternalLink, FolderInput, Inbox, ListFilter, MailOpen, RefreshCw, Upload, X } from 'lucide-react';
 import useStore from '../../store/useStore';
 import { actionsMails, actualiserEtatGmail, getBoite } from '../../utils/api';
-import { Button, Etat, Liste, Tag } from '../../ui';
+import Modal from '../Modal';
+import Page, { MenuSecondaire, Section, Vide } from '../app/Page';
+import { SelectNatif, Segment } from '../app/Champs';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import Visionneuse from './Visionneuse';
 import Ranger from './Ranger';
 import Importer from './Importer';
-import { BoutonTexte, EnTete, Messages, erreurDe, heure, useMessages } from './commun';
-import { IconeAlerte } from '../../ui';
+import { Messages, erreurDe, heure, useMessages } from './commun';
 
 // Boîte triée : parité avec la page « / » de l'outil de tri (filtres, compteurs par catégorie,
 // actions groupées dans Gmail, reclassement, lien vers une règle, état Gmail).
 
 // 0 = toute la période : utile pour les anciens mails importés de la boîte Gmail
-// Libellés courts : les cinq tiennent sur un téléphone ; le nom complet est lu par les lecteurs d'écran
-const PERIODES = [[1, '24 h', '24 heures'], [3, '3 j', '3 jours'], [7, '7 j', '7 jours'], [30, '30 j', '30 jours'], [0, 'Tout', 'Toute la période']];
+const PERIODES = [
+  { valeur: 1, libelle: '24 h' }, { valeur: 3, libelle: '3 j' }, { valeur: 7, libelle: '7 j' },
+  { valeur: 30, libelle: '30 j' }, { valeur: 0, libelle: 'Tout' },
+];
 
 function Ligne({ m, choisi, onChoisir, onOuvrir, onRegle }) {
+  const nonLu = !m.lu && !m.archive;
+  const urgent = m.categorie === 'Urgent' && !m.archive;
   return (
-    <li className={`flex gap-ax-2 bg-ax-graphite rounded-ax-sm border-l-ax-bar p-ax-2
-        ${m.categorie === 'Urgent' && !m.archive ? 'border-l-ax-alerte' : 'border-l-transparent'}`}>
-      <input type="checkbox" checked={choisi} onChange={() => onChoisir(m.id)}
-        aria-label={`Sélectionner : ${m.objet}`} className="accent-ax-paper w-ax-2 h-ax-2 mt-ax-half shrink-0" />
-      <div className={`flex-1 min-w-0 flex flex-col gap-ax-half ${m.archive ? 'text-ax-steel' : ''}`}>
-        <div className="flex flex-wrap items-baseline gap-x-ax-2 gap-y-0">
-          {!m.lu && !m.archive && <Etat etat="nonlu" />}
-          <span className="text-ax-caption text-ax-fog truncate max-w-full" title={m.adresse}>{m.expediteur}</span>
-          <span className="text-ax-caption text-ax-steel ml-auto whitespace-nowrap">{heure(m.recu_le)}</span>
+    <li className={cn('relative flex gap-3 rounded-xl border bg-card p-3 md:p-4 shadow-xs transition-colors hover:border-foreground/20',
+      urgent && 'border-l-4 border-l-destructive', choisi && 'ring-2 ring-primary/40')}>
+      <Checkbox checked={choisi} onCheckedChange={() => onChoisir(m.id)} aria-label={`Sélectionner : ${m.objet}`}
+        className="relative z-10 mt-0.5 size-5" />
+      <div className={cn('flex-1 min-w-0 flex flex-col gap-1', m.archive && 'opacity-60')}>
+        <div className="flex items-baseline gap-2 min-w-0">
+          {nonLu && <span aria-label="Non lu" className="size-2 rounded-full bg-primary shrink-0 self-center" />}
+          <span className="text-xs text-muted-foreground truncate" title={m.adresse}>{m.expediteur}</span>
+          <span className="text-xs text-muted-foreground ml-auto whitespace-nowrap tabular-nums">{heure(m.recu_le)}</span>
         </div>
         <button type="button" onClick={() => onOuvrir(m.id)}
-          className={`text-left text-ax-body break-words hover:underline underline-offset-4 ${!m.lu && !m.archive ? 'font-bold text-ax-paper' : ''}`}>
+          className={cn('text-left break-words after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none',
+            nonLu ? 'font-semibold' : 'font-medium')}>
           {m.objet}
         </button>
         {(m.resume || m.echeance) && (
-          <p className="text-ax-caption text-ax-fog">
-            {m.resume}{m.echeance && <> · Échéance <span className="text-ax-paper">{m.echeance}</span></>}
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {m.resume}{m.echeance && <> · Échéance <span className="text-foreground font-medium">{m.echeance}</span></>}
           </p>
         )}
-        {m.alerte && <p className="text-ax-caption text-ax-paper"><IconeAlerte />À vérifier : {m.alerte}</p>}
-        <div className="flex flex-wrap items-center gap-x-ax-2 gap-y-0">
-          <Tag majuscules={false}>{m.compte_email}</Tag>
-          {m.origine === 'regle' && <Tag>Règle</Tag>}
-          {m.origine === 'manuel' && <Tag>Reclassé</Tag>}
-          {m.origine === 'import' && <Tag>Importé</Tag>}
-          {m.archive ? <Tag>Archivé</Tag> : null}
-          {m.etiquettes.map((e) => <Tag key={e} majuscules={false}>{e}</Tag>)}
-          <span className="flex-1" />
-          <a href={m.lien_gmail} target="_blank" rel="noopener noreferrer"
-            className="min-h-ax-touch inline-flex items-center text-ax-caption text-ax-fog underline underline-offset-4 hover:text-ax-paper">
-            Gmail
-          </a>
-          <BoutonTexte onClick={() => onRegle(m.domaine)}>Règle pour {m.domaine}</BoutonTexte>
+        {m.alerte && (
+          <p className="text-sm text-destructive flex items-start gap-1.5">
+            <AlertTriangle aria-hidden="true" className="size-4 shrink-0 mt-0.5" />À vérifier : {m.alerte}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+          <Badge variant="outline" className="font-normal max-w-full truncate">{m.compte_email}</Badge>
+          {m.origine === 'regle' && <Badge variant="secondary">Règle</Badge>}
+          {m.origine === 'manuel' && <Badge variant="secondary">Reclassé</Badge>}
+          {m.origine === 'import' && <Badge variant="secondary">Importé</Badge>}
+          {m.archive ? <Badge variant="secondary">Archivé</Badge> : null}
+          {m.etiquettes.map((e) => <Badge key={e} variant="outline" className="font-normal">{e}</Badge>)}
         </div>
+      </div>
+      <div className="relative z-10 -mr-1 -mt-1">
+        <MenuSecondaire discret libelle={`Actions pour « ${m.objet} »`} items={[
+          { libelle: 'Ouvrir dans Gmail', icone: ExternalLink, href: m.lien_gmail, externe: true },
+          { libelle: `Règle pour ${m.domaine}`, icone: ListFilter, onClick: () => onRegle(m.domaine) },
+        ]} />
       </div>
     </li>
   );
@@ -63,7 +79,9 @@ export default function Boite() {
   const [choisis, setChoisis] = useState(new Set());
   const [occupe, setOccupe] = useState('');
   const [ouvert, setOuvert] = useState(null);
-  const [import_, setImport] = useState(false);
+  const [importOuvert, setImportOuvert] = useState(false);
+  const [importOccupe, setImportOccupe] = useState(false);
+  const [rangerOuvert, setRangerOuvert] = useState(false);
   const msg = useMessages();
 
   const charger = useCallback(() => {
@@ -108,7 +126,7 @@ export default function Boite() {
   const apresRanger = (message, erreurs) => {
     msg.ok(message);
     erreurs.forEach(msg.erreur);
-    if (message) setChoisis(new Set());
+    if (message) { setChoisis(new Set()); setRangerOuvert(false); }
     charger();
   };
 
@@ -140,103 +158,120 @@ export default function Boite() {
   };
 
   const d = donnees;
+  const selection = choisis.size > 0;
   const sousTitre = d && [
     `${d.total} mail${d.total !== 1 ? 's' : ''}`,
     d.derniere_execution && `dernier tri le ${heure(d.derniere_execution.debut)}${d.derniere_execution.erreur ? ` · échec : ${d.derniere_execution.erreur}` : ''}`,
     d.etat_gmail && `état Gmail à ${heure(d.etat_gmail)}`,
   ].filter(Boolean).join(' · ');
+  const setFiltre = (cle) => (e) => setFiltres((f) => ({ ...f, [cle]: e.target.value }));
 
   return (
-    <div className="max-w-ax-layout mx-auto px-ax-gutter py-ax-4 flex flex-col gap-ax-3">
-      <EnTete titre="Boîte triée" sousTitre={sousTitre}
-        droite={<>
-          <Button onClick={actualiser} disabled={!!occupe}>{occupe === 'etat' ? 'Lecture de Gmail…' : 'Actualiser depuis Gmail'}</Button>
-          <Button onClick={() => setImport((v) => !v)} aria-expanded={import_}>Importer les anciens mails</Button>
-        </>} />
-      <Messages messages={msg.messages} onFermer={msg.fermer} />
-      {import_ && <Importer onFermer={() => setImport(false)} onFait={apresImport} />}
+    <Page titre="Boîte triée" sousTitre={sousTitre} large
+      className={selection ? 'pb-44 md:pb-10' : undefined}
+      // La sélection remplace l'action principale (barre d'actions en bas sur téléphone)
+      action={selection ? undefined : { libelle: occupe === 'etat' ? 'Lecture de Gmail…' : 'Actualiser', icone: RefreshCw, onClick: actualiser, disabled: !!occupe }}
+      menu={[{ libelle: 'Importer les anciens mails', icone: Upload, onClick: () => setImportOuvert(true) }]}
+      outils={(
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col md:flex-row md:items-center gap-3">
+            <Segment libelle="Période" valeur={filtres.jours} onChange={(j) => setFiltres((f) => ({ ...f, jours: j }))}
+              options={PERIODES} className="w-full md:w-auto" />
+            <div className="grid grid-cols-2 gap-3 md:flex-1 md:max-w-md">
+              <SelectNatif aria-label="Compte" value={filtres.compte} onChange={setFiltre('compte')}>
+                <option value="">Tous les comptes</option>
+                {d?.comptes.map((c) => <option key={c} value={c}>{c}</option>)}
+              </SelectNatif>
+              <SelectNatif aria-label="Afficher" value={filtres.boite} onChange={setFiltre('boite')}>
+                <option value="1">Dans la boîte</option>
+                <option value="0">Avec archivés</option>
+              </SelectNatif>
+            </div>
+          </div>
+          {/* Compteurs par catégorie (filtre au clic) */}
+          {d && (
+            <ul className="flex md:grid md:grid-cols-5 gap-2 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none]" aria-label="Catégories">
+              {d.categories.map((cat) => {
+                const actif = filtres.categorie === cat;
+                return (
+                  <li key={cat} className="shrink-0 min-w-24 md:min-w-0">
+                    <button type="button" aria-pressed={actif}
+                      onClick={() => setFiltres((f) => ({ ...f, categorie: actif ? '' : cat }))}
+                      className={cn('w-full text-left rounded-xl border bg-card px-3 py-2 flex flex-col transition-colors',
+                        actif ? 'border-foreground ring-1 ring-foreground' : 'hover:border-foreground/30')}>
+                      <span className={cn('text-xl font-semibold tabular-nums', cat === 'Urgent' && d.par_categorie[cat] > 0 && 'text-destructive')}>
+                        {d.par_categorie[cat]}
+                      </span>
+                      <span className="text-xs text-muted-foreground truncate">{cat}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}>
 
-      {/* Filtres */}
-      <div className="flex flex-col md:flex-row md:items-end gap-ax-2">
-        <div role="group" aria-label="Période" className="grid grid-cols-5 md:flex border border-ax-slate rounded-ax-sm md:w-max">
-          {PERIODES.map(([j, lib, complet]) => (
-            <button key={j} type="button" aria-pressed={filtres.jours === j} aria-label={complet} title={complet} onClick={() => setFiltres((f) => ({ ...f, jours: j }))}
-              className={`min-h-ax-touch px-ax-2 text-ax-caption whitespace-nowrap transition-colors duration-ax-fast
-                ${filtres.jours === j ? 'bg-ax-paper text-ax-void font-bold' : 'text-ax-fog hover:text-ax-paper'}`}>
-              {lib}
-            </button>
-          ))}
+      <Messages messages={msg.messages} onFermer={msg.fermer} />
+
+      {/* Barre d'actions sur la sélection : en bas sur téléphone, collée en haut sur ordinateur */}
+      {selection && (
+        <div role="toolbar" aria-label="Actions sur la sélection"
+          className="fixed z-30 inset-x-3 bottom-[calc(var(--nav-bottom-height)+env(safe-area-inset-bottom,0px)+12px)]
+            md:sticky md:inset-x-auto md:bottom-auto md:top-14 md:mb-4
+            rounded-xl border bg-card/95 backdrop-blur shadow-lg p-2 flex flex-col md:flex-row md:items-center gap-2">
+          <div className="flex items-center gap-2 px-1">
+            <span className="text-sm font-medium tabular-nums">{choisis.size} sélectionné{choisis.size > 1 ? 's' : ''}</span>
+            <Button variant="ghost" size="icon" className="size-8 ml-auto md:hidden" onClick={() => setChoisis(new Set())} aria-label="Annuler la sélection"><X /></Button>
+          </div>
+          <div className="grid grid-cols-3 md:flex gap-2 md:ml-auto">
+            <Button variant="outline" onClick={() => agir('archiver')} disabled={!!occupe}><Archive />Archiver</Button>
+            <Button variant="outline" onClick={() => agir('lu')} disabled={!!occupe}><MailOpen />Lu</Button>
+            <Button onClick={() => setRangerOuvert(true)} disabled={!!occupe}><FolderInput />Ranger</Button>
+            <Button variant="ghost" className="hidden md:inline-flex" onClick={() => setChoisis(new Set())}>Annuler</Button>
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-ax-2 flex-1 md:max-w-xl">
-          <Liste libelle="Compte" value={filtres.compte} onChange={(e) => setFiltres((f) => ({ ...f, compte: e.target.value }))}>
-            <option value="">Tous</option>
-            {d?.comptes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </Liste>
-          <Liste libelle="Afficher" value={filtres.boite} onChange={(e) => setFiltres((f) => ({ ...f, boite: e.target.value }))}>
-            <option value="1">Dans la boîte</option>
-            <option value="0">Avec archivés</option>
-          </Liste>
-        </div>
+      )}
+
+
+      {!d && <div className="flex flex-col gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>}
+      {d && d.total === 0 && <Vide icone={Inbox} titre="Aucun mail">Rien pour ces filtres.</Vide>}
+
+      <div className="flex flex-col gap-8">
+        {groupes.map(({ cat, mails }) => {
+          const tous = mails.every((m) => choisis.has(m.id));
+          return (
+            <Section key={cat} titre={(
+              <span className="inline-flex items-center gap-3">
+                <Checkbox checked={tous} onCheckedChange={() => basculerGroupe(mails)} aria-label={`Tout sélectionner : ${cat}`} className="size-5" />
+                <span className={cn(cat === 'Urgent' && 'text-destructive')}>{cat}</span>
+                <Badge variant="secondary" className="tabular-nums">{mails.length}</Badge>
+              </span>
+            )}>
+              <ul className="flex flex-col gap-2">
+                {mails.map((m) => (
+                  <Ligne key={m.id} m={m} choisi={choisis.has(m.id)} onChoisir={basculer} onOuvrir={setOuvert} onRegle={regle} />
+                ))}
+              </ul>
+            </Section>
+          );
+        })}
       </div>
 
-      {/* Compteurs par catégorie (filtre au clic) */}
-      {d && (
-        <ul className="grid grid-cols-3 md:grid-cols-5 gap-ax-1 md:gap-ax-2" aria-label="Catégories">
-          {d.categories.map((cat) => {
-            const actif = filtres.categorie === cat;
-            return (
-              <li key={cat}>
-                <button type="button" aria-pressed={actif}
-                  onClick={() => setFiltres((f) => ({ ...f, categorie: actif ? '' : cat }))}
-                  className={`w-full min-w-0 text-left bg-ax-carbon border rounded-ax-sm p-ax-1 md:p-ax-2 flex flex-col gap-ax-half transition-colors duration-ax-fast
-                    ${actif ? 'border-ax-paper' : 'border-ax-iron hover:border-ax-slate'}`}>
-                  <span className="text-ax-heading md:text-ax-heading-lg font-bold">{d.par_categorie[cat]}</span>
-                  <span className="text-ax-caption text-ax-steel truncate">{cat === 'Urgent' && <IconeAlerte className="!w-3.5 !h-3.5" />}{cat}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <Modal open={rangerOuvert} onClose={() => setRangerOuvert(false)} size="md"
+        title={`Ranger ${choisis.size} mail${choisis.size > 1 ? 's' : ''}`}
+        description="Libellé Gmail, catégorie, archivage et lecture en une seule opération.">
+        <Ranger ids={[...choisis]} categories={d?.categories || []}
+          comptes={(d?.mails || []).filter((m) => choisis.has(m.id)).map((m) => m.compte_email)}
+          onFait={apresRanger} />
+      </Modal>
 
-      {/* Barre d'actions sur la sélection */}
-      {choisis.size > 0 && (
-        <div className="sticky top-0 md:top-ax-nav-top z-30 bg-ax-void border-y border-ax-iron py-ax-1 flex flex-wrap items-center gap-ax-1">
-          {/* Téléphone : compteur et Annuler sur une ligne, puis les deux actions côte à côte */}
-          <span className="text-ax-body font-bold mr-ax-1 order-1">{choisis.size} sélectionné(s)</span>
-          <div className="grid grid-cols-2 md:flex gap-ax-1 w-full md:w-auto order-3 md:order-2">
-            <Button taille="compact" onClick={() => agir('archiver')} disabled={!!occupe}>Archiver</Button>
-            <Button taille="compact" onClick={() => agir('lu')} disabled={!!occupe}>Marquer lu</Button>
-          </div>
-          <span className="ml-auto md:ml-0 order-2 md:order-3"><BoutonTexte onClick={() => setChoisis(new Set())}>Annuler</BoutonTexte></span>
-          <div className="w-full pt-ax-1 border-t border-ax-iron order-4">
-            <Ranger ids={[...choisis]} categories={d?.categories || []}
-              comptes={(d?.mails || []).filter((m) => choisis.has(m.id)).map((m) => m.compte_email)}
-              onFait={apresRanger} />
-          </div>
-        </div>
-      )}
-
-      {d && d.total === 0 && <p className="text-ax-body text-ax-steel">Aucun mail pour ces filtres.</p>}
-
-      {groupes.map(({ cat, mails }) => (
-        <section key={cat} aria-labelledby={`cat-${cat}`} className="flex flex-col gap-ax-1">
-          <label className="flex items-center gap-ax-2 min-h-ax-touch">
-            <input type="checkbox" className="accent-ax-paper w-ax-2 h-ax-2"
-              checked={mails.every((m) => choisis.has(m.id))} onChange={() => basculerGroupe(mails)}
-              aria-label={`Tout sélectionner : ${cat}`} />
-            <h2 id={`cat-${cat}`} className="text-ax-heading-sm">{cat === 'Urgent' && <Etat etat="urgent" />} {cat}</h2>
-            <span className="text-ax-caption text-ax-steel">{mails.length}</span>
-          </label>
-          <ul className="flex flex-col gap-ax-1">
-            {mails.map((m) => (
-              <Ligne key={m.id} m={m} choisi={choisis.has(m.id)} onChoisir={basculer} onOuvrir={setOuvert} onRegle={regle} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <Modal open={importOuvert} onClose={() => { if (!importOccupe) setImportOuvert(false); }} size="md"
+        title="Importer les anciens mails">
+        <Importer onFait={apresImport} onOccupe={setImportOccupe} />
+      </Modal>
 
       {ouvert && <Visionneuse mailId={ouvert} onFermer={() => setOuvert(null)} categories={d?.categories || []} onRange={charger} />}
-    </div>
+    </Page>
   );
 }

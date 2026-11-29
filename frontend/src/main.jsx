@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import useStore from './store/useStore';
 import './index.css';
+import { appliquerTheme } from './lib/theme';
+
+appliquerTheme();
 
 // Enregistrement du Service Worker pour les notifications push (PWA)
 if ('serviceWorker' in navigator) {

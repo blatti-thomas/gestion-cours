@@ -1,17 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getEtiquettesComptes, rangerMails } from '../../utils/api';
-import { Button } from '../../ui';
+import { Champ, SelectNatif } from '../app/Champs';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { erreurDe } from './commun';
 
-// Panneau « Ranger » : en un clic, mettre un libellé Gmail du compte du mail, archiver,
+// « Ranger » : en un clic, mettre un libellé Gmail du compte du mail, archiver,
 // marquer lu et/ou reclasser dans l'outil. Une seule opération Gmail par conversation.
-// Utilisé dans la barre de sélection de la boîte triée et dans la visionneuse.
+// Utilisé depuis la sélection de la boîte triée et dans la visionneuse.
 
 const NOUVEAU = '__nouveau__';
-const CHAMP = 'bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-1 min-h-ax-touch text-ax-input text-ax-paper '
-  + 'focus:border-ax-chalk focus:outline-none';
 
-export default function Ranger({ ids, comptes, categories, onFait, primaire = true }) {
+function Case({ id, libelle, checked, onChange }) {
+  return (
+    <div className="flex items-center gap-3 min-h-10">
+      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      <Label htmlFor={id} className="font-normal">{libelle}</Label>
+    </div>
+  );
+}
+
+export default function Ranger({ ids, comptes, categories, onFait, compact = false }) {
   const [parCompte, setParCompte] = useState({});
   const [choix, setChoix] = useState('');
   const [nouveau, setNouveau] = useState('');
@@ -20,6 +31,7 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
   const [lu, setLu] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const cleComptes = [...new Set(comptes)].sort().join('|');
+  const prefixe = React.useId();
 
   // Libellés des seuls comptes concernés (cache Gmail de 10 min côté outil de tri)
   useEffect(() => {
@@ -38,7 +50,8 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
 
   const rienAFaire = !etiquette && !categorie && !archiver && !lu;
 
-  const appliquer = async () => {
+  const appliquer = async (e) => {
+    e.preventDefault();
     if (rienAFaire || occupe) return;
     setOccupe(true);
     try {
@@ -53,13 +66,11 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
   };
 
   return (
-    <fieldset className="flex flex-col gap-ax-1" aria-label="Ranger">
-      {/* Téléphone : les deux listes côte à côte, puis les cases et « Appliquer » */}
-      <div className="grid grid-cols-2 md:flex md:flex-wrap md:items-end gap-ax-1">
-        <label className="flex flex-col gap-ax-half min-w-0">
-          <span className="text-ax-caption text-ax-fog">Libellé Gmail</span>
-          <select value={choix} onChange={(e) => setChoix(e.target.value)} className={`${CHAMP} w-full md:w-auto max-w-full`}>
-            <option value="">— Aucun —</option>
+    <form onSubmit={appliquer} aria-label="Ranger" className="flex flex-col gap-4">
+      <div className={compact ? 'grid grid-cols-2 md:grid-cols-4 gap-3 md:items-end' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
+        <Champ libelle="Libellé Gmail">
+          <SelectNatif value={choix} onChange={(e) => setChoix(e.target.value)}>
+            <option value="">Aucun</option>
             {comptesListe.length === 1
               ? parCompte[comptesListe[0]].map((n) => <option key={n} value={n}>{n}</option>)
               : comptesListe.map((c) => (
@@ -68,42 +79,33 @@ export default function Ranger({ ids, comptes, categories, onFait, primaire = tr
                 </optgroup>
               ))}
             <option value={NOUVEAU}>Nouveau libellé…</option>
-          </select>
-        </label>
-        {choix === NOUVEAU && (
-          <label className="flex flex-col gap-ax-half min-w-0 col-span-2 md:col-span-1 order-1 md:order-none">
-            <span className="text-ax-caption text-ax-fog">Nom du libellé</span>
-            <input value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Ex : École/Cours"
-              className={`${CHAMP} w-full md:w-48 placeholder:text-ax-steel`} autoFocus />
-          </label>
-        )}
-        <label className="flex flex-col gap-ax-half min-w-0">
-          <span className="text-ax-caption text-ax-fog">Catégorie</span>
-          <select value={categorie} onChange={(e) => setCategorie(e.target.value)} className={`${CHAMP} w-full md:w-auto`}>
+          </SelectNatif>
+        </Champ>
+        <Champ libelle="Catégorie">
+          <SelectNatif value={categorie} onChange={(e) => setCategorie(e.target.value)}>
             <option value="">Inchangée</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <div className="col-span-2 flex flex-wrap items-center gap-x-ax-2 gap-y-ax-1 order-2 md:order-none">
-          <label className="flex items-center gap-ax-1 min-h-ax-touch">
-            <input type="checkbox" checked={archiver} onChange={(e) => setArchiver(e.target.checked)} className="accent-ax-paper w-ax-2 h-ax-2" />
-            <span className="text-ax-body">Archiver</span>
-          </label>
-          <label className="flex items-center gap-ax-1 min-h-ax-touch">
-            <input type="checkbox" checked={lu} onChange={(e) => setLu(e.target.checked)} className="accent-ax-paper w-ax-2 h-ax-2" />
-            <span className="text-ax-body">Marquer lu</span>
-          </label>
-          <Button variante={primaire ? 'primaire' : 'fantome'} taille="compact" className="ml-auto md:ml-0"
-            onClick={appliquer} disabled={rienAFaire || occupe}>
-            {occupe ? 'Envoi…' : 'Appliquer'}
-          </Button>
+          </SelectNatif>
+        </Champ>
+        {choix === NOUVEAU && (
+          <Champ libelle="Nom du libellé" className={compact ? 'col-span-2' : 'sm:col-span-2'}>
+            <Input value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Ex : École/Cours" autoFocus />
+          </Champ>
+        )}
+        <div className={compact ? 'col-span-2 flex items-center gap-x-5 gap-y-1 flex-wrap' : 'sm:col-span-2 flex items-center gap-6'}>
+          <Case id={`${prefixe}-archiver`} libelle="Archiver" checked={archiver} onChange={setArchiver} />
+          <Case id={`${prefixe}-lu`} libelle="Marquer lu" checked={lu} onChange={setLu} />
+          {compact && (
+            <Button type="submit" size="sm" className="ml-auto" disabled={rienAFaire || occupe}>{occupe ? 'Envoi…' : 'Appliquer'}</Button>
+          )}
         </div>
       </div>
       {creeDans.length > 0 && (
-        <p className="text-ax-caption text-ax-fog">
-          Le libellé « {etiquette} » sera créé dans : {creeDans.join(', ')}.
-        </p>
+        <p className="text-xs text-muted-foreground">Le libellé « {etiquette} » sera créé dans : {creeDans.join(', ')}.</p>
       )}
-    </fieldset>
+      {!compact && (
+        <Button type="submit" disabled={rienAFaire || occupe} className="sm:self-end">{occupe ? 'Envoi…' : 'Appliquer'}</Button>
+      )}
+    </form>
   );
 }
