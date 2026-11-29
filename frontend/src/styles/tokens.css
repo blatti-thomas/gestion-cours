@@ -1,0 +1,133 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Axiom — jetons de design (source unique)
+   Référence : « Axiom design system » (Refero Styles), arbitré par les règles
+   du projet. Toutes les valeurs visuelles vivent ici ; Tailwind et les
+   composants ne font que lire ces variables.
+
+   Règles d'usage d'Ember (--color-ember), à respecter strictement :
+     1. bouton d'action primaire (une seule action primaire par écran) ;
+     2. barre gauche de 2 px sur un élément prioritaire : mail classé urgent,
+        échéance à moins de 48 h, rendu en retard ;
+     3. log-bars (charge de la semaine, volume de mails).
+   Interdit en couleur de texte, d'icône ou de bordure ailleurs.
+
+   Couleurs d'état (décision du 2026-10-13, pour la lisibilité) : vert --color-ok
+   pour [✓] (fait, à jour, réussi, case cochée), rouge --color-alerte pour [!]
+   (urgent, en retard, erreur) et pour la croix « × » de fermeture. Uniquement
+   sur ces symboles : jamais en fond, jamais sur du texte courant.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Police auto-hébergée (OFL, voir /fonts/OFL-JetBrainsMono.txt).
+   Sous-ensemble latin : couvre le français. Les glyphes hors sous-ensemble
+   (→, ✓) viennent de la police mono du système, d'où font-size-adjust plus bas. */
+@font-face {
+  font-family: "JetBrains Mono Local";
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono Local";
+  src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Couleurs — nommage de la référence Axiom */
+  --color-void:     #000000;  /* fond de page, nav, terminal          (L0) */
+  --color-carbon:   #111111;  /* surface principale, base de carte   (L1) */
+  --color-graphite: #191919;  /* carte surélevée, bloc encastré      (L2) */
+  --color-iron:     #202020;  /* filets, séparateurs                 (L3) */
+  --color-slate:    #3a3a3a;  /* bordures atténuées, lignes de table      */
+  --color-pewter:   #505050;  /* séparateurs discrets                     */
+  --color-steel:    #606060;  /* texte tertiaire, libellés inactifs, tags */
+  --color-ash:      #7e7e7e;  /* aide, annotations                        */
+  --color-fog:      #b4b4b4;  /* texte secondaire, libellés               */
+  --color-chalk:    #d9d9d9;  /* bordures claires, focus                  */
+  --color-paper:    #eeeeee;  /* texte principal, titres, liens de nav    */
+  --color-ember:    #da5c2c;  /* accent unique (voir règles ci-dessus)    */
+  --color-ember-press: #b84a20; /* survol / appui du bouton primaire seulement */
+  --color-ok:       #3fb950;  /* symbole [✓] et case cochée (voir règles ci-dessus) */
+  --color-alerte:   #f2555a;  /* symbole [!] et croix de fermeture « × »            */
+
+  /* Mêmes couleurs en canaux RGB : permettent les opacités de Tailwind (bg-x/30).
+     Utilisées pour relier l'ancienne palette des vues du module Cours aux couleurs Axiom. */
+  --rgb-void: 0 0 0;
+  --rgb-carbon: 17 17 17;
+  --rgb-graphite: 25 25 25;
+  --rgb-iron: 32 32 32;
+  --rgb-slate: 58 58 58;
+  --rgb-pewter: 80 80 80;
+  --rgb-steel: 96 96 96;
+  --rgb-ash: 126 126 126;
+  --rgb-fog: 180 180 180;
+  --rgb-chalk: 217 217 217;
+  --rgb-paper: 238 238 238;
+  --rgb-ok: 63 185 80;
+  --rgb-alerte: 242 85 90;
+
+  /* Typographie */
+  --font-mono: "JetBrains Mono Local", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-fine: system-ui, -apple-system, "Segoe UI", sans-serif; /* petites mentions uniquement */
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+
+  --text-caption:    12px;  --leading-caption:    1.5;
+  --text-small:      13px;  --leading-small:      1.54;
+  --text-body:       14px;  --leading-body:       1.71;
+  --text-input:      16px;  --leading-input:      1.5;   /* ≥ 16 px : pas de zoom iOS */
+  --text-button:     16px;  --leading-button:     1.5;
+  --text-heading-sm: 18px;  --leading-heading-sm: 1.56;
+  --text-heading:    20px;  --leading-heading:    1.4;
+  --text-heading-lg: 24px;  --leading-heading-lg: 1.33;
+  --text-display:    32px;  --leading-display:    1.25;
+
+  /* Espacement — unité de base 8 px */
+  --space-0:  0px;
+  --space-half: 4px;
+  --space-1:  8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+
+  /* Mise en page */
+  --layout-max:     1200px;
+  --gutter:         16px;   /* marge latérale mobile */
+  --section-gap:    40px;
+  --card-padding:   32px;
+  --card-padding-compact: 16px; /* cartes sur mobile */
+  --element-gap:    16px;
+  --nav-top-height: 56px;
+  --nav-bottom-height: 56px;
+  --nav-bottom-inset: 24px;   /* marge gauche/droite de la nav du bas (coins arrondis de l'iPhone) */
+  --button-padding-y: 10px;
+  --button-padding-x: 16px;
+  --touch-target:   44px;   /* cible tactile minimale */
+  --hairline:       1px;
+  --accent-bar:     2px;    /* barre gauche Ember / Iron */
+  --checkbox-size:  20px;   /* cases à cocher */
+  --checkbox-border: 2px;
+
+  /* Formes */
+  --radius-sm:   2px;      /* cartes, champs, boutons, panneaux */
+  --radius-pill: 9999px;   /* tags et pastilles de moins de 32 px uniquement */
+
+  /* Ombre — la seule autorisée, sur boutons et petites surfaces interactives */
+  --shadow-hairline: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+
+  /* Log-bars */
+  --logbar-width: 6px;     /* entre 4 et 8 px */
+  --logbar-gap:   3px;     /* entre 2 et 4 px */
+  --logbar-height: 48px;
+
+  /* Durées (changement de couleur seulement, jamais de déplacement) */
+  --duration-fast: 120ms;
+}

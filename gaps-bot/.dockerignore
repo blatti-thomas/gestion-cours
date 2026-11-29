@@ -1,0 +1,4 @@
+# Secrets fournis a l execution par env_file (docker-compose), jamais dans l image
+.env
+__pycache__/
+*.pyc

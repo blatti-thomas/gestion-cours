@@ -1,0 +1,144 @@
+@import './styles/tokens.css';
+@import './styles/axiom.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Contrôles natifs sombres (sélecteurs de date et d'heure, listes, barres de défilement) */
+  html {
+    color-scheme: dark;
+  }
+  /* Pas d'étirement élastique quand on tire la page vers le bas tout en haut (iPhone) */
+  html, body {
+    overscroll-behavior: none;
+  }
+  body {
+    background-color: var(--color-void);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+  }
+  /* Titres : mono, hiérarchie par la graisse et la taille (Axiom) */
+  h1, h2, h3 {
+    font-family: var(--font-mono);
+    letter-spacing: normal;
+  }
+  h1.text-2xl {
+    font-size: var(--text-heading-lg);
+    line-height: var(--leading-heading-lg);
+  }
+  /* Notes, moyennes, dates, heures : chiffres alignés */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Pas de zoom automatique d'iOS au focus d'un champ (16 px minimum) */
+  @media (max-width: 767px) {
+    input, textarea, select {
+      font-size: var(--text-input) !important;
+    }
+    /* iOS : un champ ne dépasse jamais de sa colonne ; les dates et heures sont alignées
+       à gauche comme les autres champs (Safari les centre et leur impose une largeur) */
+    input, textarea, select {
+      min-width: 0;
+      max-width: 100%;
+    }
+    input[type="date"], input[type="time"], input[type="datetime-local"] {
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: left;
+    }
+    input::-webkit-date-and-time-value {
+      text-align: left;
+    }
+  }
+  input[type="time"],
+  input[type="date"],
+  input[type="datetime-local"] {
+    color-scheme: dark;
+  }
+  ::-webkit-scrollbar {
+    width: var(--space-1);
+    height: var(--space-1);
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-carbon);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-slate);
+    border-radius: var(--radius-sm);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-steel);
+  }
+}
+
+/* Classes partagées des vues du module Cours, en style Axiom */
+@layer components {
+  .card {
+    @apply bg-ax-graphite rounded-ax-sm border border-ax-iron p-ax-2;
+  }
+  /* Action primaire : Ember. Une seule par écran (les autres utilisent .btn-secondaire). */
+  .btn-primary {
+    @apply bg-ax-ember hover:bg-ax-ember-press text-ax-paper font-bold px-ax-btn-x py-ax-btn-y rounded-ax-sm shadow-ax-hairline
+           transition-colors duration-ax-fast flex items-center justify-center gap-ax-1 text-ax-body min-h-ax-touch
+           disabled:bg-transparent disabled:text-ax-steel disabled:shadow-none;
+  }
+  .btn-primary::after {
+    content: "→";
+  }
+  /* Action secondaire visible : bouton fantôme Axiom (bordure Slate) */
+  .btn-secondaire {
+    @apply bg-transparent text-ax-paper border border-ax-slate hover:border-ax-fog px-ax-btn-x py-ax-btn-y rounded-ax-sm
+           transition-colors duration-ax-fast flex items-center justify-center gap-ax-1 text-ax-body min-h-ax-touch
+           disabled:text-ax-steel disabled:border-ax-iron;
+  }
+  .btn-secondaire::after {
+    content: "→";
+  }
+  /* Action discrète (lien d'action, fermeture, filtres) */
+  .btn-ghost {
+    @apply text-ax-fog hover:text-ax-paper px-ax-1 py-ax-half rounded-ax-sm min-h-ax-touch
+           transition-colors duration-ax-fast flex items-center gap-ax-1 text-ax-body;
+  }
+  .input {
+    @apply bg-ax-carbon border border-ax-slate rounded-ax-sm px-ax-2 py-ax-1 text-ax-body text-ax-paper
+           placeholder:text-ax-steel focus:outline-none focus:border-ax-chalk
+           transition-colors duration-ax-fast w-full;
+  }
+  /* Ancien badge coloré -> tag Axiom : ni fond ni bordure, mono 12 px en capitales */
+  .badge {
+    @apply inline-flex items-center text-ax-caption uppercase;
+  }
+}
+
+@layer utilities {
+  /* Zones sûres de l'iPhone (encoche, barre d'accueil) */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pb-mobile-nav {
+    padding-bottom: calc(var(--nav-bottom-height) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Inversion sur l'accent (aplat Paper) : tout ce qui est posé dessus passe en Void.
+   Les vues historiques écrivent « bg-accent text-white » en dur. */
+.bg-accent,
+.bg-accent.text-white,
+.bg-accent .text-white,
+.bg-accent .text-accent-light,
+.bg-accent [class*="text-slate-"] {
+  color: var(--color-void);
+}
+.bg-accent > .bg-white,
+.bg-accent .bg-white\/80 {
+  background-color: var(--color-void);
+}

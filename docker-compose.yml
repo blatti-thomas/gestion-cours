@@ -1,0 +1,67 @@
+services:
+  gestion-cours:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gestion-cours
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    ports:
+      - "3000:3000"           # Expose en direct (ou retire si tu passes par Nginx)
+    volumes:
+      - ./data:/data          # Persistance SQLite + fichiers uploadés
+      - gaps-bot-data:/data/gaps-bot:ro  # Lecture seule du state.json de gaps-bot
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/data
+      # Secrets limites au strict necessaire, lus dans ./.env par compose :
+      # plus de token Discord ni d'identifiants GAPS dans ce conteneur
+      - GAPS_BOT_CONTROL_TOKEN=${GAPS_BOT_CONTROL_TOKEN}
+      - GESTION_ADMIN_CODE=${GESTION_ADMIN_CODE:-}
+      # Application unifiée (cours + mails) : connexion unique et relais vers l'outil de tri
+      - GESTION_MOT_DE_PASSE_HASH=${GESTION_MOT_DE_PASSE_HASH}
+      - GESTION_SESSION_SECRET=${GESTION_SESSION_SECRET}
+      - TRI_API_URL=${TRI_API_URL:-}
+      - TRI_API_JETON=${TRI_API_JETON:-}
+      - VAPID_CONTACT=${VAPID_CONTACT:-mailto:admin@example.com}
+      # Port interne 3001 (non publié) : réservé aux notifications de gaps-bot
+      - PORT_INTERNE=3001
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - cours-net
+
+  gaps-bot:
+    build:
+      context: ./gaps-bot
+      dockerfile: Dockerfile
+    container_name: gaps-bot
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    volumes:
+      - gaps-bot-data:/data   # state.json + backups (partagé avec gestion-cours)
+    env_file:
+      - ./gaps-bot/.env       # Credentials GAPS + Discord
+    environment:
+      - GAPS_BOT_CONTROL_TOKEN=${GAPS_BOT_CONTROL_TOKEN}  # API de controle interne (port 8081, non publie)
+      # Notifications de notes : port interne de gestion-cours, hors connexion (le port 3000 l'exige)
+      - GAPS_BOT_PUSH_API_URL=http://gestion-cours:3001/api/push/send
+    depends_on:
+      gestion-cours:
+        condition: service_healthy
+    networks:
+      - cours-net
+
+volumes:
+  gaps-bot-data:              # Volume partagé : gaps-bot écrit, gestion-cours lit
+
+networks:
+  cours-net:
+    driver: bridge

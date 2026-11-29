@@ -1,0 +1,17 @@
+node_modules/
+*/node_modules/
+frontend/dist/
+data/
+*.log
+.env
+**/.env
+*.db
+.ruff_cache/
+__pycache__/
+.venv/
+*.tar
+*.tgz
+.env.*
+!.env.example
+.claude/settings.local.json
+docker-compose.override.yml

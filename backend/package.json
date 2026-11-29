@@ -1,0 +1,23 @@
+{
+  "name": "gestion-cours-api",
+  "version": "1.0.0",
+  "description": "API backend pour l'application de gestion de cours",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "express-fileupload": "^1.4.3",
+    "ical-expander": "^3.1.0",
+    "ical.js": "^1.5.0",
+    "uuid": "^9.0.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}

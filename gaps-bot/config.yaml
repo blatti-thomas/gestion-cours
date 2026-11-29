@@ -1,0 +1,36 @@
+gaps:
+  url: "https://gaps.heig-vd.ch"
+  username: ""
+  password: ""
+  years: []
+  timeout: 45
+
+discord:
+  webhook_url: ""
+  bot_token: ""
+  channel_id: ""
+  role_id: ""
+  dm_user_id: ""
+
+schedule:
+  interval_seconds: 1800
+  inter_request_seconds: 3
+  quiet_start: 23
+  quiet_end: 7
+  timezone: "Europe/Zurich"
+  retry_count: 2
+  retry_delay_seconds: 30
+
+state:
+  file: "/data/state.json"
+  backup_on_change: true
+
+logging:
+  level: "INFO"
+  file: ""
+  format: "simple"
+
+# Push notifications via gestion-cours
+push:
+  enabled: true
+  api_url: "http://gestion-cours:3000/api/push/send"

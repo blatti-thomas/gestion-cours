@@ -1,0 +1,94 @@
+const express = require('express');
+const path = require('path');
+const fileUpload = require('express-fileupload');
+const { initDB } = require('./db');
+const auth = require('./auth');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+// Port interne au réseau compose (jamais publié) : seul gaps-bot l'utilise, pour POST /api/push/send
+const PORT_INTERNE = process.env.PORT_INTERNE || 3001;
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+
+// Derrière Nginx Proxy Manager (réseau privé) : req.ip = adresse réelle du client
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+app.disable('x-powered-by');
+
+// Middleware (plus de CORS ouvert : le frontend est servi par ce même serveur)
+app.use(express.json());
+app.use(fileUpload({
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
+  useTempFiles: true,
+  tempFileDir: path.join(DATA_DIR, 'tmp'),
+}));
+
+// Init database
+initDB(DATA_DIR);
+
+// Health check
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+// Authentification unique (cours + mails) : tout /api/* sauf /api/auth/*
+app.use(auth.verifierOrigine);
+app.use('/api/auth', auth.routes());
+app.use(auth.exigerSession);
+if (!auth.configure()) {
+  console.warn('[Auth] GESTION_MOT_DE_PASSE_HASH ou GESTION_SESSION_SECRET absent : API inaccessible tant que mot-de-passe.sh n\'a pas été lancé.');
+}
+
+// Routes
+app.use('/api/settings',  require('./routes/settings'));
+app.use('/api/calendars', require('./routes/calendars'));
+app.use('/api/events',    require('./routes/events'));
+app.use('/api/tasks',     require('./routes/tasks'));
+app.use('/api/notes',     require('./routes/notes'));
+app.use('/api/calendar',  require('./routes/calendar')(DATA_DIR));
+
+// Grades GAPS (lecture du state.json partagé avec gaps-bot)
+app.use('/api/grades', require('./routes/grades')(DATA_DIR));
+
+// Push notifications
+const pushRouter = require('./routes/push');
+const push = pushRouter(DATA_DIR);
+app.use('/api/push', push);
+
+// GAPS Bot management (statut, config, tests)
+app.use('/api/gaps-bot', require('./routes/gaps-bot')(DATA_DIR, pushRouter.sendToAll));
+
+// Module Mails (optionnel) : relais vers un outil de tri externe, actif si TRI_API_URL est défini
+app.use('/api/mails', require('./routes/mails')());
+
+// Scheduler de notifications automatiques (désactivable pour une copie de test)
+if (process.env.SCHEDULER_DESACTIVE === '1') {
+  console.warn('[Scheduler] Désactivé (SCHEDULER_DESACTIVE=1) : aucun rappel ne sera envoyé.');
+} else {
+  const { initScheduler } = require('./scheduler');
+  initScheduler(pushRouter.sendToAll);
+}
+
+// Serve frontend in production
+const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
+
+app.use(express.static(frontendDist));
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Route inconnue' });
+  res.sendFile(path.join(frontendDist, 'index.html'));
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Serveur démarré sur le port ${PORT}`);
+});
+
+// ── Écoute interne pour gaps-bot ────────────────────────────────────────────
+// gaps-bot envoie ses notifications de notes sans en-tête d'authentification.
+// Plutôt que de modifier gaps-bot, ce port non publié n'expose QUE l'envoi push.
+if (PORT_INTERNE !== '0') {
+  const interne = express();
+  interne.disable('x-powered-by');
+  interne.use(express.json());
+  interne.post('/api/push/send', (req, res, next) => { req.url = '/send'; push(req, res, next); });
+  interne.use((req, res) => res.status(404).json({ error: 'Route inconnue' }));
+  interne.listen(PORT_INTERNE, '0.0.0.0', () => {
+    console.log(`Écoute interne (push de gaps-bot) sur le port ${PORT_INTERNE}`);
+  });
+}
