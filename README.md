@@ -26,6 +26,19 @@ docker compose up -d gestion-cours
 
 L'app écoute sur le port 3000.
 
+## Accès depuis le téléphone (Tailscale)
+Le plus simple et le plus fiable : le conteneur `tailscale` inclus donne une adresse
+`https://cours.<ton-tailnet>.ts.net` avec un vrai certificat, joignable partout
+où Tailscale est actif sur le téléphone.
+
+1. Console Tailscale → **DNS** : activer **MagicDNS** et **HTTPS Certificates**.
+2. **Settings → Keys** : générer une auth key.
+3. Dans `.env` : `COMPOSE_PROFILES=tailscale`, `TS_AUTHKEY=...`, `TS_HOSTNAME=cours`.
+4. `docker compose up -d`, puis ouvrir `https://cours.<ton-tailnet>.ts.net`.
+5. iPhone : Safari → Partager → **Sur l'écran d'accueil**. Android : menu → **Installer l'application**.
+
+Le premier chargement peut prendre quelques secondes, le temps d'obtenir le certificat.
+
 ## Mise à jour
 ```bash
 git pull

@@ -59,7 +59,31 @@ services:
     networks:
       - cours-net
 
+  # Optionnel : accès HTTPS via Tailscale (https://<TS_HOSTNAME>.<tailnet>.ts.net).
+  # Activer avec COMPOSE_PROFILES=tailscale et TS_AUTHKEY dans .env.
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: gestion-cours-tailscale
+    profiles: ["tailscale"]
+    hostname: ${TS_HOSTNAME:-cours}
+    restart: unless-stopped
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_HOSTNAME=${TS_HOSTNAME:-cours}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=true                 # pas besoin de /dev/net/tun (marche en LXC)
+      - TS_SERVE_CONFIG=/config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    depends_on:
+      gestion-cours:
+        condition: service_healthy
+    networks:
+      - cours-net
+
 volumes:
+  tailscale-state:            # Identité Tailscale du conteneur (l'auth key ne sert qu'à la 1re connexion)
   gaps-bot-data:              # Volume partagé : gaps-bot écrit, gestion-cours lit
 
 networks:
