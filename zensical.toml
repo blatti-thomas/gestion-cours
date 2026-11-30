@@ -1,0 +1,97 @@
+[project]
+site_name = "Gestion de cours"
+site_description = "Application web auto-hébergée pour étudiants HEIG-VD : calendrier, devoirs, notes GAPS et rappels push."
+site_url = "https://blatti-thomas.github.io/gestion-cours/"
+repo_url = "https://github.com/blatti-thomas/gestion-cours"
+repo_name = "blatti-thomas/gestion-cours"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+copyright = "Licence MIT"
+
+nav = [
+  { "Accueil" = "index.md" },
+  { "Installation" = [
+    "installation/index.md",
+    "installation/configuration.md",
+    "installation/demarrage.md",
+    "installation/tailscale.md",
+    "installation/telephone.md",
+  ] },
+  { "Modules" = [
+    "modules/index.md",
+    "modules/gaps.md",
+    "modules/discord.md",
+    "modules/mails.md",
+    "modules/mise-a-jour-auto.md",
+  ] },
+  { "Utilisation" = [
+    "utilisation/index.md",
+    "utilisation/aujourdhui.md",
+    "utilisation/calendrier.md",
+    "utilisation/devoirs.md",
+    "utilisation/pense-betes.md",
+    "utilisation/notes-gaps.md",
+    "utilisation/mails.md",
+    "utilisation/bot-gaps.md",
+    "utilisation/reglages.md",
+  ] },
+  { "Exploitation" = [
+    "exploitation/mise-a-jour.md",
+    "exploitation/sauvegarde.md",
+    "exploitation/depannage.md",
+  ] },
+  { "Développement" = [
+    "developpement/architecture.md",
+    "developpement/dev-local.md",
+    "developpement/variables.md",
+    "developpement/api.md",
+    "developpement/publication.md",
+  ] },
+]
+
+[project.theme]
+language = "fr"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.path",
+  "search.highlight",
+  "content.code.copy",
+  "content.action.edit",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "black"
+accent = "indigo"
+toggle.icon = "lucide/moon"
+toggle.name = "Mode sombre"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "black"
+accent = "indigo"
+toggle.icon = "lucide/sun"
+toggle.name = "Mode clair"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.tabbed.alternate_style = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

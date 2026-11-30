@@ -23,11 +23,24 @@ Règles pour faire évoluer ce dépôt public sans casser les instances des autr
    (`COMPOSE_PROFILES` vide, pas de Discord, pas de Mails).
 4. Nouvelle variable d'environnement ? Elle est ajoutée à `.env.example` (ou à
    `gaps-bot/.env.example`), avec une valeur par défaut qui ne casse pas les
-   instances existantes, et documentée dans [INSTALLATION.md](INSTALLATION.md).
+   instances existantes, et documentée dans [Variables d'environnement](variables.md).
 5. Changement de schéma SQLite ? La migration est automatique au démarrage :
    une instance existante ne doit rien avoir à faire à la main.
 6. Commit au format Conventional Commits, en anglais (`feat:`, `fix:`, `docs:`,
    `style:`, `refactor:`, `chore:`).
+
+## CI
+
+Deux workflows GitHub Actions :
+
+| Workflow | Déclencheur | Contenu |
+|---|---|---|
+| `ci.yml` | push et pull request | Build des images avec tous les modules, syntaxe Python et shell |
+| `docs.yml` | push sur `main` touchant `docs/`, `zensical.toml` ou le workflow ; pull request | `zensical build --strict`, puis publication sur GitHub Pages (pas sur une pull request) |
+
+Une page de doc cassée (lien mort, page absente de `nav`) fait échouer
+`docs.yml` sans bloquer les mises à jour automatiques, qui ne regardent que
+`ci.yml`.
 
 ## Versions
 - `main` doit toujours être déployable : les étudiants font `git pull` dessus.

@@ -27,11 +27,17 @@ Ensuite, active l'accès HTTPS avec Tailscale et installe l'app sur ton téléph
 Le détail de chaque module est dans le guide d'installation.
 
 ## Guides
-- [Installation pas à pas](docs/INSTALLATION.md) : serveur, Docker, Tailscale,
-  téléphone, mise à jour, sauvegarde, dépannage.
-- [Bot GAPS et Discord](docs/GAPS-DISCORD.md) : créer le bot Discord et remplir
-  `gaps-bot/.env`.
-- [Publication](docs/PUBLICATION.md) : règles pour contribuer à ce dépôt.
+Documentation complète : **https://blatti-thomas.github.io/gestion-cours/**
+(sources dans `docs/`).
+
+- [Installation pas à pas](https://blatti-thomas.github.io/gestion-cours/installation/) :
+  serveur, Docker, Tailscale, téléphone.
+- [Modules](https://blatti-thomas.github.io/gestion-cours/modules/) : GAPS,
+  Discord, Mails, mise à jour automatique.
+- [Exploitation](https://blatti-thomas.github.io/gestion-cours/exploitation/mise-a-jour/) :
+  mise à jour, sauvegarde, dépannage.
+- [Publication](https://blatti-thomas.github.io/gestion-cours/developpement/publication/) :
+  règles pour contribuer à ce dépôt.
 
 ## Mise à jour
 Automatique avec `scripts/maj-auto.sh` dans cron : n'installe que les versions
