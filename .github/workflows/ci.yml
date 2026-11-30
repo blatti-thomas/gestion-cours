@@ -1,0 +1,29 @@
+# Vérifie chaque push sur main : build des images Docker (frontend compris) et syntaxe.
+# scripts/maj-auto.sh ne déploie un commit que si cette CI est verte.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntaxe des scripts shell
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+
+      - name: Syntaxe Python (gaps-bot)
+        run: python3 -m compileall -q gaps-bot
+
+      - name: Build des images (tous les modules)
+        env:
+          COMPOSE_PROFILES: gaps
+        run: docker compose build
