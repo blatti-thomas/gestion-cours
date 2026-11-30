@@ -6,3 +6,8 @@
   (docker-compose.override.yml, scripts de déploiement).
 - Stack : frontend React/Tailwind/Vite, backend Express/SQLite, gaps-bot Python, Docker Compose.
 - Données runtime dans `data/` (hors git).
+
+## Publication autonome
+- Commit et push sur `main` sans go, pour ce dépôt seulement, si la vérification locale passe
+  (esbuild front/back, py_compile, bash -n). Ensuite : vérifier la CI (`gh run list`) et signaler le résultat.
+- Toujours un go pour : gestion-cours-deploy, action manuelle sur la prod, force-push.
