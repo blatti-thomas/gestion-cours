@@ -3,10 +3,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Version incrémentée à chaque changement d'interface : l'ancien cache est supprimé à l'activation
-const CACHE_NAME = 'gestion-cours-v9';
+const CACHE_NAME = 'gestion-cours-v10';
 const SHELL = '/';
 const TIMEOUT_MS = 5000;
 const RETRIES = 2;
+const MAX_ASSETS = 80;
 
 function fetchTimeout(request, ms) {
   const c = new AbortController();
@@ -94,7 +95,7 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Fetch — network-first pour API, cache-first pour assets statiques
+// Fetch — cache-first pour les fichiers de build (/assets/), network-first pour le reste
 // Ne jamais intercepter les requêtes d'icônes (laisse iOS/Safari les fetch directement)
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -116,6 +117,27 @@ self.addEventListener('fetch', (event) => {
 
   // Retry de la page d'erreur : vrai fetch réseau, sans repli cache
   if (request.cache === 'reload') return;
+
+  // Fichiers de build (nom haché, jamais modifiés) : cache d'abord, réseau sinon.
+  // Le lancement de l'app ne dépend alors que de la page et de l'API.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith((async () => {
+      const enCache = await caches.match(request);
+      if (enCache) return enCache;
+      const response = await fetchRetry(request);
+      if (response.ok && response.type === 'basic') {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then(async (c) => {
+          await c.put(request, clone);
+          // Chaque build ajoute de nouveaux fichiers : on garde les plus récents
+          const anciens = (await c.keys()).filter((r) => new URL(r.url).pathname.startsWith('/assets/'));
+          await Promise.all(anciens.slice(0, -MAX_ASSETS).map((r) => c.delete(r)));
+        }).catch(() => {});
+      }
+      return response;
+    })());
+    return;
+  }
 
   event.respondWith((async () => {
     try {

@@ -1,4 +1,5 @@
 const express = require('express');
+const compression = require('compression');
 const path = require('path');
 const fileUpload = require('express-fileupload');
 const { initDB } = require('./db');
@@ -13,6 +14,10 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 // Derrière Nginx Proxy Manager (réseau privé) : req.ip = adresse réelle du client
 app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 app.disable('x-powered-by');
+
+// Compression gzip du frontend (JS, CSS, HTML). Pas de l'API : le relais Mails
+// transmet les réponses de l'outil de tri au fil de l'eau.
+app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/') && compression.filter(req, res) }));
 
 // Middleware (plus de CORS ouvert : le frontend est servi par ce même serveur)
 app.use(express.json());
@@ -79,6 +84,9 @@ if (process.env.SCHEDULER_DESACTIVE === '1') {
 // Serve frontend in production
 const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
 
+// Fichiers de build à nom haché (assets/) : gardés un an par le navigateur.
+// Le reste (index.html, sw.js, manifest, icônes) est revalidé à chaque chargement.
+app.use('/assets', express.static(path.join(frontendDist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
 app.use(express.static(frontendDist));
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Route inconnue' });

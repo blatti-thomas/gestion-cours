@@ -7,17 +7,26 @@ import { Button } from '@/components/ui/button';
 import Shell from './components/Shell';
 import Connexion from './components/Connexion';
 import Aujourdhui from './components/Aujourdhui/Aujourdhui';
-import Calendar from './components/Calendar/Calendar';
+// Tasks reste dans le bundle principal : l'accueil l'importe déjà
 import Tasks from './components/Tasks/Tasks';
-import Notes from './components/Notes/Notes';
-import Grades from './components/Grades/Grades';
-import GapsBot from './components/GapsBot/GapsBot';
-import Settings from './components/Settings/Settings';
-import Boite from './components/Mails/Boite';
-import Discuter from './components/Mails/Discuter';
-import Regles from './components/Mails/Regles';
-import Suggestions from './components/Mails/Suggestions';
-import Journal from './components/Mails/Journal';
+// Vues chargées à la demande : le lancement ne télécharge que l'accueil
+const CHARGER = {
+  Calendar:    () => import('./components/Calendar/Calendar'),
+  Notes:       () => import('./components/Notes/Notes'),
+  Grades:      () => import('./components/Grades/Grades'),
+  GapsBot:     () => import('./components/GapsBot/GapsBot'),
+  Settings:    () => import('./components/Settings/Settings'),
+  Boite:       () => import('./components/Mails/Boite'),
+  Discuter:    () => import('./components/Mails/Discuter'),
+  Regles:      () => import('./components/Mails/Regles'),
+  Suggestions: () => import('./components/Mails/Suggestions'),
+  Journal:     () => import('./components/Mails/Journal'),
+};
+const { Calendar, Notes, Grades, GapsBot, Settings, Boite, Discuter, Regles, Suggestions, Journal } =
+  Object.fromEntries(Object.entries(CHARGER).map(([nom, f]) => [nom, React.lazy(f)]));
+
+// Fichier d'une vue absent (nouvelle version installée entre-temps) : un rechargement suffit
+const ERREUR_CHUNK = /dynamically imported module|Importing a module script failed|Failed to fetch/i;
 
 // ─── Error Boundary ───────────────────────────────────────────────────────
 
@@ -33,6 +42,11 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info?.componentStack);
+    // Un seul rechargement automatique, pour ne pas boucler si le serveur est injoignable
+    if (ERREUR_CHUNK.test(error?.message || '') && !sessionStorage.getItem('rechargeChunk')) {
+      sessionStorage.setItem('rechargeChunk', '1');
+      window.location.reload();
+    }
   }
 
   render() {
@@ -93,6 +107,15 @@ export default function App() {
     }).catch(() => {});
   }, [auth]);
 
+  // Une fois l'accueil affiché, préchargement des autres vues : changer de page reste instantané
+  useEffect(() => {
+    if (auth !== 'connecte') return;
+    const t = setTimeout(() => {
+      Object.values(CHARGER).forEach((f) => f().catch(() => {}));
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [auth]);
+
   // Modules optionnels : chargés une fois connecté (en cas d'échec, tout reste visible)
   useEffect(() => {
     if (auth !== 'connecte') return;
@@ -117,7 +140,9 @@ export default function App() {
     <>
       <Shell>
         <ErrorBoundary key={activeView}>
-          <ActiveComponent />
+          <React.Suspense fallback={null}>
+            <ActiveComponent />
+          </React.Suspense>
         </ErrorBoundary>
       </Shell>
       {/* En haut : ne masque ni la barre d'onglets ni le bouton d'action du téléphone */}
