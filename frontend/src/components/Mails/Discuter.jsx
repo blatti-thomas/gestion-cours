@@ -12,8 +12,8 @@ import { Messages, erreurDe, useMessages } from './commun';
 
 const EXEMPLES = [
   "Qu'est-ce qui est urgent cette semaine ?",
-  'Quels mails de la HEIG ai-je reçus ces 7 derniers jours ?',
-  'Est-ce qu’un client Layerly attend une réponse ?',
+  'Quels mails de mon école ai-je reçus ces 7 derniers jours ?',
+  'Est-ce que quelqu’un attend une réponse de ma part ?',
   "Résume mes mails d'aujourd'hui",
 ];
 
@@ -109,7 +109,7 @@ export default function Discuter() {
   };
 
   return (
-    <Page titre="Discuter" sousTitre="Qwen cherche dans l'archive de tes 7 comptes et répond en citant les mails. Tout reste sur ton serveur."
+    <Page titre="Discuter" sousTitre="L'IA cherche dans l'archive de tes comptes et répond en citant les mails. Tout reste sur ton serveur."
       className="pb-0 md:pb-0"
       menu={fil.length > 0 ? [{ libelle: 'Nouvelle discussion', icone: MessageSquarePlus, onClick: nouvelle, disabled: enCours }] : []}>
       <Messages messages={msg.messages} onFermer={msg.fermer} />
@@ -125,7 +125,7 @@ export default function Discuter() {
               <Bot className="size-4 text-muted-foreground" />
             </span>
             <div className="flex-1 min-w-0 flex flex-col gap-2 pt-1">
-              <span className="sr-only">Qwen :</span>
+              <span className="sr-only">IA :</span>
               {m.etape && (
                 <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                   <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />{m.etape.toLowerCase()}
@@ -168,7 +168,7 @@ export default function Discuter() {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer(); } }}
             className="flex-1 min-h-10 resize-none border-0 bg-transparent dark:bg-transparent shadow-none focus-visible:ring-0 px-2 py-2" />
           <Button type="submit" size="icon" className="size-10 rounded-xl shrink-0" disabled={enCours || !question.trim()}
-            aria-label={enCours ? 'Qwen répond' : 'Envoyer'}>
+            aria-label={enCours ? 'L’IA répond' : 'Envoyer'}>
             {enCours ? <Loader2 className="animate-spin" /> : <ArrowUp />}
           </Button>
         </div>

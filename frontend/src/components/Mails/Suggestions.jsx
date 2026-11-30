@@ -35,7 +35,7 @@ export default function Suggestions() {
   const regle = (s) => <>{s.condition} <ArrowRight aria-label="alors" className="inline size-3.5 align-[-2px] text-muted-foreground" /> {s.actions}</>;
 
   return (
-    <Page titre="Suggestions" sousTitre="Règles proposées d'après le tri de Qwen des 30 derniers jours.">
+    <Page titre="Suggestions" sousTitre="Règles proposées d'après le tri de l'IA des 30 derniers jours.">
       <Messages messages={msg.messages} onFermer={msg.fermer} />
       {!liste && <div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>}
 

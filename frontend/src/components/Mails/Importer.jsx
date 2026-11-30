@@ -58,7 +58,7 @@ export default function Importer({ onFait, onOccupe }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         Conversations encore dans ta boîte Gmail que le tri de nuit n'a jamais vues. Seuls l'objet, l'expéditeur
-        et la date sont lus, sans Qwen ; elles arrivent en « {etat?.categorie || 'À trier'} » et tes règles
+        et la date sont lus, sans l'IA ; elles arrivent en « {etat?.categorie || 'À trier'} » et tes règles
         s'y appliquent (classement, archivage…).
       </p>
 

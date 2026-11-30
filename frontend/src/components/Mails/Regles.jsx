@@ -84,7 +84,7 @@ function Formulaire({ d, initial, edition, onEnregistrer, onAnnuler }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Champ libelle="Classer en">
             <SelectNatif {...champ('categorie')}>
-              <option value="">Laisser Qwen décider</option>
+              <option value="">Laisser l'IA décider</option>
               {d?.categories.map((c) => <option key={c} value={c}>{c}</option>)}
             </SelectNatif>
           </Champ>
@@ -165,7 +165,7 @@ export default function Regles() {
 
   const d = donnees;
   return (
-    <Page titre="Règles" sousTitre="Appliquées chaque nuit aux nouveaux mails, avant Qwen."
+    <Page titre="Règles" sousTitre="Appliquées chaque nuit aux nouveaux mails, avant l'IA."
       action={{ libelle: 'Nouvelle règle', icone: Plus, onClick: () => { setEdition(null); setOuvert({ ...VIDE }); } }}>
       <Messages messages={msg.messages} onFermer={msg.fermer} />
 
