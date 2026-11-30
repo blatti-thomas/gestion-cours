@@ -52,6 +52,8 @@ nav = [
 
 [project.theme]
 language = "fr"
+logo = "assets/icon.svg"
+favicon = "assets/favicon.png"
 features = [
   "navigation.tabs",
   "navigation.sections",
