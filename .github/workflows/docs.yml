@@ -8,11 +8,13 @@ on:
     paths:
       - "docs/**"
       - "zensical.toml"
+      - "overrides/**"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
       - "zensical.toml"
+      - "overrides/**"
   workflow_dispatch:
 
 permissions:

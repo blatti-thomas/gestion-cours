@@ -51,6 +51,7 @@ nav = [
 ]
 
 [project.theme]
+custom_dir = "overrides"
 language = "fr"
 logo = "assets/icon.svg"
 favicon = "assets/favicon.png"
