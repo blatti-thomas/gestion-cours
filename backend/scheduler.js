@@ -12,7 +12,7 @@ const DEFAULT_PREFS = {
   cours: {
     enabled: true,
     minutesBefore: 5,       // notifier X min avant le cours
-    smartBreak: true,        // si pause ≥15min avant, notifier au début de la pause
+    smartBreak: true,        // si pause de 10 à 20 min avant, notifier au début de la pause
   },
   devoirs: {
     enabled: true,
@@ -115,7 +115,7 @@ async function checkCours(db, now, prefs) {
     : 5;
 
   // Chercher les cours qui commencent dans les prochaines 20 minutes
-  // (pour couvrir le cas smartBreak avec pause de 15min)
+  // (smartBreak : une pause de plus de 20 min retombe sur le rappel normal)
   const upcoming = db.prepare(`
     SELECT e.id, e.title, e.start_date, e.end_date, e.subject, e.location, e.calendar_id
     FROM events e

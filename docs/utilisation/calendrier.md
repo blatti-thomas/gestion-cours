@@ -55,4 +55,5 @@ alimente **Cours du jour** et les rappels de cours.
 
 !!! warning "Suppression d'un calendrier"
     Supprimer un calendrier supprime ses imports et leurs événements. Les
-    événements créés à la main restent dans la base, sans calendrier.
+    événements créés à la main restent dans la base, sans calendrier. Les
+    calendriers par défaut ne sont pas protégés.

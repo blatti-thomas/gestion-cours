@@ -30,7 +30,7 @@ Le serveur vérifie chaque minute s'il doit envoyer un rappel.
 | Rappel | Défaut | Détail |
 |---|---|---|
 | Cours | 5 min avant | Calendriers de type cours. Choix : 2 à 30 min |
-| Pause intelligente | activée | Si le cours précédent finit moins de 30 min avant et que la pause dure 10 min ou plus, le rappel part au début de la pause |
+| Pause intelligente | activée | Si la pause avant le cours dure de 10 à 20 min, le rappel part au début de la pause. Sinon, rappel normal |
 | Devoirs | 19:00 la veille | Tous les devoirs non faits dus le lendemain, tests compris |
 | Événements | 15 min avant | Calendriers autres que cours. Choix : 5 à 60 min |
 | Retards | activé | À 8 h et 14 h, devoirs en retard depuis moins de 7 jours, hors tests et examens |

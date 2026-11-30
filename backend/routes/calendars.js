@@ -39,10 +39,10 @@ router.put('/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-// Supprimer un calendrier (cascade sur import_sessions et events)
+// Supprimer un calendrier : cascade sur import_sessions (et leurs events),
+// les events créés à la main gardent calendar_id = NULL. Aucun calendrier n'est protégé.
 router.delete('/:id', (req, res) => {
   const db = getDB();
-  // Protéger les calendriers par défaut
   const cal = db.prepare(`SELECT * FROM calendars WHERE id=?`).get(req.params.id);
   if (!cal) return res.status(404).json({ error: 'Calendrier non trouvé.' });
   const result = db.prepare(`DELETE FROM calendars WHERE id=?`).run(req.params.id);
