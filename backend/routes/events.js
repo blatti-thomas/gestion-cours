@@ -48,8 +48,34 @@ router.post('/', (req, res) => {
   res.status(201).json({ id });
 });
 
-// Décale une date ISO de `ms` millisecondes
-const decaler = (iso, ms) => new Date(new Date(iso).getTime() + ms).toISOString();
+// ─── Heures locales (séries) ────────────────────────────────────────────────
+// Les dates sont stockées en ISO UTC ; une série se règle en heure locale
+// (fuseau du navigateur), pour rester juste au changement d'heure.
+const FUSEAU_DEFAUT = 'Europe/Zurich';
+const fuseauValide = (tz) => {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+};
+// Composantes locales {y, m, d, h, mi} d'un instant (ms) dans un fuseau
+function locales(ms, tz) {
+  const p = {};
+  for (const { type, value } of new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(ms)) p[type] = Number(value);
+  return { y: p.year, m: p.month, d: p.day, h: p.hour, mi: p.minute };
+}
+const decalageFuseau = (ms, tz) => {
+  const l = locales(ms, tz);
+  return Date.UTC(l.y, l.m - 1, l.d, l.h, l.mi) - Math.floor(ms / 60000) * 60000;
+};
+// Instant UTC (ms) d'une date + heure locales ; le jour peut déborder (Date.UTC normalise)
+function versUtc(y, m, d, h, mi, tz) {
+  const naif = Date.UTC(y, m - 1, d, h, mi);
+  let ms = naif - decalageFuseau(naif, tz);
+  const corrige = naif - decalageFuseau(ms, tz);
+  if (corrige !== ms) ms = corrige;
+  return ms;
+}
+const jourUtc = (l) => Date.UTC(l.y, l.m - 1, l.d) / 86400000;
 
 router.put('/:id', (req, res) => {
   const db = getDB();
@@ -60,14 +86,20 @@ router.put('/:id', (req, res) => {
   const calendrier = calendar_id === undefined ? event.calendar_id : (calendar_id || null);
 
   if (update_series && event.recurrence_group) {
-    // Série : mêmes champs pour toutes les occurrences, et même décalage horaire
-    // (début et fin séparément) que celui appliqué à l'occurrence modifiée.
-    const dDebut = new Date(start_date) - new Date(event.start_date);
-    const dFin   = new Date(end_date)   - new Date(event.end_date);
-    if (!Number.isFinite(dDebut) || !Number.isFinite(dFin)) {
+    // Série : mêmes champs pour toutes les occurrences. Horaire : l'heure locale
+    // saisie s'applique à chaque occurrence, qui garde sa date ; un changement de
+    // jour de l'occurrence modifiée décale toute la série d'autant de jours.
+    const tz = req.body.tz && fuseauValide(req.body.tz) ? req.body.tz : FUSEAU_DEFAUT;
+    const debut = new Date(start_date).getTime(), fin = new Date(end_date).getTime();
+    const ancien = new Date(event.start_date).getTime();
+    if (!Number.isFinite(debut) || !Number.isFinite(fin) || !Number.isFinite(ancien)) {
       return res.status(400).json({ error: 'Dates invalides.' });
     }
-    const occurrences = db.prepare(`SELECT id, start_date, end_date FROM events WHERE recurrence_group=?`)
+    const nD = locales(debut, tz), nF = locales(fin, tz);
+    const joursDecales = jourUtc(nD) - jourUtc(locales(ancien, tz));
+    const joursFin = jourUtc(nF) - jourUtc(nD);
+
+    const occurrences = db.prepare(`SELECT id, start_date FROM events WHERE recurrence_group=?`)
       .all(event.recurrence_group);
     const majChamps = db.prepare(`
       UPDATE events SET title=?, description=?, color=?, all_day=?, subject=?, location=?, calendar_id=?
@@ -77,8 +109,14 @@ router.put('/:id', (req, res) => {
     db.transaction(() => {
       majChamps.run(title, description, color, all_day ? 1 : 0, subject || '', location || '', calendrier,
                     event.recurrence_group);
-      if (dDebut !== 0 || dFin !== 0) {
-        for (const o of occurrences) majDates.run(decaler(o.start_date, dDebut), decaler(o.end_date, dFin), o.id);
+      for (const o of occurrences) {
+        const l = locales(new Date(o.start_date).getTime(), tz);
+        const d = l.d + joursDecales;
+        majDates.run(
+          new Date(versUtc(l.y, l.m, d, nD.h, nD.mi, tz)).toISOString(),
+          new Date(versUtc(l.y, l.m, d + joursFin, nF.h, nF.mi, tz)).toISOString(),
+          o.id,
+        );
       }
     })();
     res.json({ ok: true, series: true, updated: occurrences.length });

@@ -21,9 +21,10 @@
   Description.
 - Pour un événement d'une série importée, la case **Appliquer à toutes les
   occurrences de la série** applique la modification à toute la série : titre,
-  matière, lieu, description, calendrier et horaire. Un changement d'horaire
-  est reporté tel quel sur chaque occurrence (ex. 8 h-9 h 30 devenu
-  8 h 15-10 h), chacune gardant sa date.
+  matière, lieu, description, calendrier et horaire. Les heures saisies
+  s'appliquent à chaque occurrence, qui garde sa date, même si les occurrences
+  avaient des horaires différents. Changer le jour de l'occurrence (ex. jeudi
+  vers vendredi) décale toute la série d'autant de jours.
 - Clic sur un jour en vue Mois : son détail s'il contient des éléments,
   sinon une création.
 

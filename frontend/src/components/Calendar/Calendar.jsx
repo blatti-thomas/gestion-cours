@@ -491,6 +491,7 @@ export default function Calendar() {
         start_date: new Date(form.start_date).toISOString(),
         end_date:   new Date(form.end_date).toISOString(),
         all_day:    form.all_day ? 1 : 0,
+        tz:         Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
       if (editingEvent?.id) {
         await updateEvent(editingEvent.id, payload);
