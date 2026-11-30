@@ -35,45 +35,59 @@ router.get('/subjects', (req, res) => {
 
 router.post('/', (req, res) => {
   const db = getDB();
-  const { title, description, start_date, end_date, color, all_day, subject } = req.body;
+  const { title, description, start_date, end_date, color, all_day, subject, location, calendar_id } = req.body;
   if (!title || !start_date || !end_date) {
     return res.status(400).json({ error: 'title, start_date et end_date sont requis.' });
   }
   const id = uuidv4();
   db.prepare(
-    `INSERT INTO events (id, title, description, start_date, end_date, color, all_day, subject)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, title, description || '', start_date, end_date, color || '#6366f1', all_day ? 1 : 0, subject || '');
+    `INSERT INTO events (id, title, description, start_date, end_date, color, all_day, subject, location, calendar_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, title, description || '', start_date, end_date, color || '#6366f1', all_day ? 1 : 0,
+        subject || '', location || '', calendar_id || null);
   res.status(201).json({ id });
 });
 
+// Décale une date ISO de `ms` millisecondes
+const decaler = (iso, ms) => new Date(new Date(iso).getTime() + ms).toISOString();
+
 router.put('/:id', (req, res) => {
   const db = getDB();
-  const { title, description, start_date, end_date, color, all_day, subject, location, update_series } = req.body;
+  const { title, description, start_date, end_date, color, all_day, subject, location, calendar_id, update_series } = req.body;
 
   const event = db.prepare(`SELECT * FROM events WHERE id=?`).get(req.params.id);
   if (!event) return res.status(404).json({ error: 'Événement non trouvé.' });
+  const calendrier = calendar_id === undefined ? event.calendar_id : (calendar_id || null);
 
   if (update_series && event.recurrence_group) {
-    // Mise à jour de la série : propager titre, description, couleur, matière, lieu, all_day
-    const updateSeries = db.transaction(() => {
-      db.prepare(`
-        UPDATE events SET title=?, description=?, color=?, all_day=?, subject=?, location=?
-        WHERE recurrence_group=?
-      `).run(title, description, color, all_day ? 1 : 0, subject || '', location || '', event.recurrence_group);
-
-      // Dates uniquement pour CET événement
-      db.prepare(`UPDATE events SET start_date=?, end_date=? WHERE id=?`)
-        .run(start_date, end_date, req.params.id);
-    });
-    updateSeries();
-    res.json({ ok: true, series: true });
+    // Série : mêmes champs pour toutes les occurrences, et même décalage horaire
+    // (début et fin séparément) que celui appliqué à l'occurrence modifiée.
+    const dDebut = new Date(start_date) - new Date(event.start_date);
+    const dFin   = new Date(end_date)   - new Date(event.end_date);
+    if (!Number.isFinite(dDebut) || !Number.isFinite(dFin)) {
+      return res.status(400).json({ error: 'Dates invalides.' });
+    }
+    const occurrences = db.prepare(`SELECT id, start_date, end_date FROM events WHERE recurrence_group=?`)
+      .all(event.recurrence_group);
+    const majChamps = db.prepare(`
+      UPDATE events SET title=?, description=?, color=?, all_day=?, subject=?, location=?, calendar_id=?
+      WHERE recurrence_group=?
+    `);
+    const majDates = db.prepare(`UPDATE events SET start_date=?, end_date=? WHERE id=?`);
+    db.transaction(() => {
+      majChamps.run(title, description, color, all_day ? 1 : 0, subject || '', location || '', calendrier,
+                    event.recurrence_group);
+      if (dDebut !== 0 || dFin !== 0) {
+        for (const o of occurrences) majDates.run(decaler(o.start_date, dDebut), decaler(o.end_date, dFin), o.id);
+      }
+    })();
+    res.json({ ok: true, series: true, updated: occurrences.length });
   } else {
-    // Mise à jour simple
     const result = db.prepare(
-      `UPDATE events SET title=?, description=?, start_date=?, end_date=?, color=?, all_day=?, subject=?, location=?
+      `UPDATE events SET title=?, description=?, start_date=?, end_date=?, color=?, all_day=?, subject=?, location=?, calendar_id=?
        WHERE id=?`
-    ).run(title, description, start_date, end_date, color, all_day ? 1 : 0, subject || '', location || '', req.params.id);
+    ).run(title, description, start_date, end_date, color, all_day ? 1 : 0, subject || '', location || '', calendrier,
+          req.params.id);
     if (result.changes === 0) return res.status(404).json({ error: 'Événement non trouvé.' });
     res.json({ ok: true });
   }

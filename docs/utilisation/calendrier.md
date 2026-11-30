@@ -20,7 +20,10 @@
 - Champs : Titre, Début, Fin, Journée entière, Calendrier, Matière, Lieu,
   Description.
 - Pour un événement d'une série importée, la case **Appliquer à toutes les
-  occurrences de la série** modifie toute la série.
+  occurrences de la série** applique la modification à toute la série : titre,
+  matière, lieu, description, calendrier et horaire. Un changement d'horaire
+  est reporté tel quel sur chaque occurrence (ex. 8 h-9 h 30 devenu
+  8 h 15-10 h), chacune gardant sa date.
 - Clic sur un jour en vue Mois : son détail s'il contient des éléments,
   sinon une création.
 
