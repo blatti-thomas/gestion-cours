@@ -13,7 +13,8 @@ __pycache__/
 *.tgz
 .env.*
 !.env.example
-.claude/settings.local.json
+.claude/
 docker-compose.override.yml
 sauvegardes/
 site/
+CLAUDE.md
