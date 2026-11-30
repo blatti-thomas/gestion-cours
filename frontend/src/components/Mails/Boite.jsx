@@ -29,13 +29,14 @@ function Ligne({ m, choisi, onChoisir, onOuvrir, onRegle }) {
   const urgent = m.categorie === 'Urgent' && !m.archive;
   return (
     <li className={cn('relative flex gap-3 rounded-xl border bg-card p-3 md:p-4 shadow-xs transition-colors hover:border-foreground/20',
-      urgent && 'border-l-4 border-l-destructive', choisi && 'ring-2 ring-primary/40')}>
+      choisi && 'ring-2 ring-primary/40')}>
       <Checkbox checked={choisi} onCheckedChange={() => onChoisir(m.id)} aria-label={`Sélectionner : ${m.objet}`}
         className="relative z-10 mt-0.5 size-5" />
       <div className={cn('flex-1 min-w-0 flex flex-col gap-1', m.archive && 'opacity-60')}>
         <div className="flex items-baseline gap-2 min-w-0">
           {nonLu && <span aria-label="Non lu" className="size-2 rounded-full bg-primary shrink-0 self-center" />}
           <span className="text-xs text-muted-foreground truncate" title={m.adresse}>{m.expediteur}</span>
+          {urgent && <Badge variant="outline" className="border-destructive/30 text-destructive shrink-0">Urgent</Badge>}
           <span className="text-xs text-muted-foreground ml-auto whitespace-nowrap tabular-nums">{heure(m.recu_le)}</span>
         </div>
         <button type="button" onClick={() => onOuvrir(m.id)}

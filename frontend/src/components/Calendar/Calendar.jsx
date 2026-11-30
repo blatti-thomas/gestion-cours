@@ -259,7 +259,7 @@ function BlocEvenement({ ev, top, height, onClick, grand = false }) {
     <button type="button"
       onClick={e => { e.stopPropagation(); onClick(ev); }}
       style={{ position: 'absolute', top: top + 'px', height: height + 'px', left: 2, right: 2 }}
-      className="text-left rounded-md border border-primary/25 border-l-[3px] border-l-primary bg-primary-soft text-primary-soft-foreground px-1.5 py-0.5 overflow-hidden z-10 hover:brightness-95 transition">
+      className="text-left rounded-md border bg-secondary text-secondary-foreground px-1.5 py-0.5 overflow-hidden z-10 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 transition-colors">
       <p className={cn(grand ? 'text-sm' : 'text-xs', 'font-semibold leading-tight truncate')}>{ev.title}</p>
       <p className="text-[11px] leading-tight truncate opacity-80">
         {format(parseISO(ev.start_date), 'HH:mm')}–{format(parseISO(ev.end_date), 'HH:mm')}

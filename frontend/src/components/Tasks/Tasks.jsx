@@ -58,8 +58,7 @@ function CarteTache({ task, now, typeVisible, onToggle, onModifier, onSupprimer 
   const bientot = !task.completed && minutes !== null && minutes >= 0 && minutes < 48 * 60;
   const urgent = overdue || bientot;
   return (
-    <li className={cn('flex items-start gap-1 rounded-xl border bg-card p-2 pr-1 shadow-xs',
-      urgent && 'border-warning/50')}>
+    <li className="flex items-start gap-1 rounded-xl border bg-card p-2 pr-1 shadow-xs">
       <button type="button" onClick={() => onToggle(task.id)}
         aria-label={task.completed ? `Marquer « ${task.title} » comme à faire` : `Marquer « ${task.title} » comme fait`}
         className={cn('size-10 shrink-0 flex items-center justify-center rounded-full transition-colors',
