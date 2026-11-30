@@ -114,9 +114,6 @@
     @apply border-border outline-ring/50;
     -webkit-tap-highlight-color: transparent;
   }
-  html, body {
-    overscroll-behavior: none;
-  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
