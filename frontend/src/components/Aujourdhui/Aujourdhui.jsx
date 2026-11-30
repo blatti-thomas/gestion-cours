@@ -82,7 +82,8 @@ function Barres({ titre, barres, unite }) {
 }
 
 export default function Aujourdhui() {
-  const { setActiveView, demanderCreation } = useStore();
+  const { setActiveView, demanderCreation, modules } = useStore();
+  const mailsActifs = modules?.mails !== false;
   const [donnees, setDonnees] = useState(null);
   const [mails, setMails] = useState({ etat: 'chargement' });
   const [choix, setChoix] = useState(false);
@@ -101,10 +102,11 @@ export default function Aujourdhui() {
       taches: taches.status === 'fulfilled' ? taches.value.data : [],
       erreur: [cals, evts, taches].some((r) => r.status === 'rejected'),
     });
+    if (!mailsActifs) { setMails({ etat: 'desactive' }); return; }
     getMailsResume()
       .then((r) => setMails({ etat: 'ok', ...r.data }))
       .catch((err) => setMails({ etat: 'erreur', message: err.response?.data?.error || "L'outil de tri est injoignable." }));
-  }, []);
+  }, [mailsActifs]);
 
   useEffect(() => { charger(); }, [charger]);
 
@@ -275,7 +277,7 @@ export default function Aujourdhui() {
               </div>
             </Section>
 
-            <Section titre="Mails" lien={<LienVoir libelle="Ouvrir la boîte triée" onClick={() => setActiveView('mails')} />}>
+            {mailsActifs && <Section titre="Mails" lien={<LienVoir libelle="Ouvrir la boîte triée" onClick={() => setActiveView('mails')} />}>
               {mails.etat === 'chargement' && <Skeleton className="h-24 rounded-xl" />}
               {mails.etat === 'erreur' && <Alerte>{mails.message}</Alerte>}
               {mails.etat === 'ok' && (
@@ -302,7 +304,7 @@ export default function Aujourdhui() {
                   </ul>
                 </div>
               )}
-            </Section>
+            </Section>}
 
             {mails.etat === 'ok' && (
               <Section titre="Tri de nuit et synchros">

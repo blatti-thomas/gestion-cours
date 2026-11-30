@@ -36,6 +36,16 @@ if (!auth.configure()) {
   console.warn('[Auth] GESTION_MOT_DE_PASSE_HASH ou GESTION_SESSION_SECRET absent : API inaccessible tant que mot-de-passe.sh n\'a pas été lancé.');
 }
 
+// Modules actifs sur cette instance : le frontend masque ceux qui sont désactivés.
+// GAPS suit le profil Compose « gaps », Mails la présence de TRI_API_URL et TRI_API_JETON.
+const profils = (process.env.COMPOSE_PROFILES || '').split(',').map((p) => p.trim());
+const MODULES = {
+  gaps: profils.includes('gaps'),
+  mails: Boolean(process.env.TRI_API_URL && process.env.TRI_API_JETON),
+};
+console.log(`[Modules] GAPS ${MODULES.gaps ? 'actif' : 'désactivé'}, Mails ${MODULES.mails ? 'actif' : 'désactivé'}`);
+app.get('/api/modules', (req, res) => res.json(MODULES));
+
 // Routes
 app.use('/api/settings',  require('./routes/settings'));
 app.use('/api/calendars', require('./routes/calendars'));

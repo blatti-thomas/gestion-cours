@@ -33,6 +33,9 @@ api.interceptors.response.use(
   },
 );
 
+// Modules actifs sur cette instance (GAPS, Mails)
+export const getModules = () => api.get('/modules');
+
 // Authentification
 export const getAuthEtat = () => api.get('/auth/etat');
 export const seConnecter = (motDePasse) => api.post('/auth/connexion', { mot_de_passe: motDePasse });

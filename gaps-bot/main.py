@@ -135,6 +135,9 @@ class GapsNotifierApp:
         self.auth_failures = 0
         self._removal_scope: set[str] = set()
         self.bot = None
+        self.started_at = datetime.now().astimezone()
+        self.check_count = 0
+        self.notification_count = 0
         self.recent_changes: list[Change] = []
         self.last_error: Optional[str] = None
         self.next_check_at: Optional[datetime] = None
@@ -144,6 +147,8 @@ class GapsNotifierApp:
         self._wake = asyncio.Event()
         self._check_lock = asyncio.Lock()
         self._sync_settings()
+        # Discord optionnel : sans token ni salon, le bot verifie GAPS et notifie en push seulement
+        self.discord_enabled = bool(config.discord.bot_token and config.discord.channel_id)
 
     def _sync_settings(self) -> None:
         # Reporte les reglages de l'application dans la config et le bot en cours
@@ -154,7 +159,7 @@ class GapsNotifierApp:
         self.config.schedule.interval_seconds = v["interval_seconds"]
         self.config.schedule.quiet_start = v["quiet_start"]
         self.config.schedule.quiet_end = v["quiet_end"]
-        if self.bot:
+        if self.bot and v["channel_id"]:
             self.bot.channel_id = int(v["channel_id"])
             self.bot.role_id = int(v["role_id"]) if v["role_id"] else None
             self.bot.interval_seconds = v["interval_seconds"]
@@ -192,6 +197,7 @@ class GapsNotifierApp:
         if last and last.tzinfo is None:
             last = last.replace(tzinfo=timezone.utc)  # horodatages du conteneur, en UTC
         return {
+            "discord_enabled": self.discord_enabled,
             "discord_connected": bool(bot and bot.is_ready()),
             "gaps_authenticated": self.authenticated,
             "auth_failures": self.auth_failures,
@@ -200,9 +206,9 @@ class GapsNotifierApp:
             "next_check_at": self.next_check_at.isoformat() if self.next_check_at else None,
             "last_error": self.last_error,
             "tracked_grades": len(self.state.grades),
-            "check_count": bot.check_count if bot else 0,
-            "notification_count": bot.notification_count if bot else 0,
-            "started_at": bot.start_time.astimezone().isoformat() if bot and bot.start_time else None,
+            "check_count": self.check_count,
+            "notification_count": bot.notification_count if bot else self.notification_count,
+            "started_at": (bot.start_time.astimezone() if bot and bot.start_time else self.started_at).isoformat(),
         }
 
     def discord_meta(self) -> dict:
@@ -436,6 +442,7 @@ class GapsNotifierApp:
             return 0
 
         self.last_error = None
+        self.check_count += 1
 
         if self.bot:
             self.bot.tracked_grades = total_grades
@@ -479,11 +486,21 @@ class GapsNotifierApp:
                         sent += 1
                 else:
                     self.logger.info(f"[NOTIF] {change.summary()}")
+                    self.history.add({
+                        "at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                        "type": change.type.name,
+                        "course": change.course,
+                        "description": change.description,
+                        "channel": None,
+                        "dm": None,
+                    })
                     sent += 1
 
             # Push notifications (iPhone via gestion-cours PWA)
             if self.push_notifier:
                 push_sent = self.push_notifier.notify_changes(changes)
+                if not self.bot:
+                    self.notification_count += push_sent or 0
                 self.logger.info(f"Push notifications envoyees: {push_sent}")
 
             self.logger.info(f"Notifications envoyees: {sent}/{len(changes)}")
@@ -511,6 +528,20 @@ class GapsNotifierApp:
         self.state.load()
         self.first_run = len(self.state.grades) == 0
 
+        if self.discord_enabled:
+            self._create_discord_bot()
+
+        self.logger.info("=" * 50)
+        self.logger.info("GAPS Grade Notifier demarre (Docker + Push)")
+        self.logger.info(f"  URL GAPS: {self.config.gaps.url}")
+        self.logger.info(f"  Intervalle: {self.config.schedule.interval_seconds}s")
+        self.logger.info(f"  Etat: {len(self.state.grades)} notes en cache")
+        self.logger.info(f"  Discord: {'salon ' + self.config.discord.channel_id if self.bot else 'desactive'}")
+        self.logger.info(f"  Push: {'active' if self.push_notifier else 'desactive'}")
+        self.logger.info("=" * 50)
+        await self._run_loop()
+
+    def _create_discord_bot(self) -> None:
         self.bot = GapsDiscordBot(
             token=self.config.discord.bot_token,
             channel_id=int(self.config.discord.channel_id),
@@ -521,19 +552,14 @@ class GapsNotifierApp:
         self.bot.interval_seconds = self.config.schedule.interval_seconds
         self.bot.tracked_grades = len(self.state.grades)
 
-        self.logger.info("=" * 50)
-        self.logger.info("GAPS Grade Notifier demarre (Docker + Push)")
-        self.logger.info(f"  URL GAPS: {self.config.gaps.url}")
-        self.logger.info(f"  Intervalle: {self.config.schedule.interval_seconds}s")
-        self.logger.info(f"  Etat: {len(self.state.grades)} notes en cache")
-        self.logger.info(f"  Channel: {self.config.discord.channel_id}")
-        self.logger.info(f"  Push: {'active' if self.push_notifier else 'desactive'}")
-        self.logger.info("=" * 50)
+    async def _run_loop(self) -> None:
+        global shutdown_requested
 
         async def periodic_check():
             global shutdown_requested
             # Attente initiale de 10s pour laisser le bot Discord se connecter
-            await asyncio.sleep(10)
+            if self.bot:
+                await asyncio.sleep(10)
 
             while not shutdown_requested:
                 forced, self._check_requested = self._check_requested, False
@@ -564,6 +590,10 @@ class GapsNotifierApp:
             await ControlAPI(self, token).start()
         else:
             self.logger.warning("GAPS_BOT_CONTROL_TOKEN absent : API de controle desactivee")
+
+        if not self.bot:
+            await periodic_check()
+            return
 
         try:
             check_task = asyncio.create_task(periodic_check())
@@ -626,9 +656,7 @@ def main():
         return
 
     if not config.discord.bot_token or not config.discord.channel_id:
-        print("Erreur: bot_token et channel_id Discord requis pour le mode normal", file=sys.stderr)
-        print("  Ou utilisez --once pour une verification sans bot", file=sys.stderr)
-        sys.exit(1)
+        logging.info("Discord non configure : notifications push uniquement")
 
     app = GapsNotifierApp(config, dry_run=args.dry_run)
 

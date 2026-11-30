@@ -42,6 +42,10 @@ const useStore = create((set, get) => ({
   courseSubjects: [],
   setCourseSubjects: (courseSubjects) => set({ courseSubjects }),
 
+  // Modules optionnels actifs sur le serveur ; null tant que /api/modules n'a pas répondu
+  modules: null,
+  setModules: (modules) => set({ modules }),
+
   // Paramètres globaux de l'app
   settings: {
     appName: 'Gestion de cours',

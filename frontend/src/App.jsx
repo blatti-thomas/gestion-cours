@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import useStore from './store/useStore';
-import { getSettings, getCourseSubjects, getAuthEtat, onDeconnexion } from './utils/api';
+import { getSettings, getCourseSubjects, getAuthEtat, onDeconnexion, getModules } from './utils/api';
+import { vueActive } from './routes';
 import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
 import Shell from './components/Shell';
@@ -64,7 +65,7 @@ const views = {
 };
 
 export default function App() {
-  const { auth, setAuth, activeView, syncFromUrl, setSubjects, setSettings, setCourseSubjects } = useStore();
+  const { auth, setAuth, activeView, setActiveView, syncFromUrl, setSubjects, setSettings, setCourseSubjects, modules, setModules } = useStore();
   const [configure, setConfigure] = React.useState(true);
   const ActiveComponent = views[activeView] || Aujourdhui;
 
@@ -91,6 +92,17 @@ export default function App() {
       if (res.data.appSettings)  setSettings(res.data.appSettings);
     }).catch(() => {});
   }, [auth]);
+
+  // Modules optionnels : chargés une fois connecté (en cas d'échec, tout reste visible)
+  useEffect(() => {
+    if (auth !== 'connecte') return;
+    getModules().then((r) => setModules(r.data)).catch(() => {});
+  }, [auth]);
+
+  // Vue d'un module désactivé (signet, ancien lien) : retour à l'accueil
+  useEffect(() => {
+    if (!vueActive(activeView, modules)) setActiveView('aujourdhui', { remplacer: true });
+  }, [activeView, modules]);
 
   // Cours de l'horaire (rechargés à chaque changement de vue, ex: après un import .ics)
   useEffect(() => {

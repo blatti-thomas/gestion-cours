@@ -53,6 +53,17 @@ export function moduleDe(vue) {
 // Vue affichée quand on choisit un module dans la navigation
 export const VUE_PAR_MODULE = { aujourdhui: 'aujourdhui', cours: 'calendar', mails: 'mails', reglages: 'settings' };
 
+// Module optionnel dont dépend une vue (null : toujours disponible)
+const MODULE_OPTIONNEL = { grades: 'gaps', gapsbot: 'gaps' };
+
+// Vue disponible ? Tant que les modules ne sont pas connus, tout reste visible.
+export function vueActive(vue, modules) {
+  if (!modules) return true;
+  if (moduleDe(vue) === 'mails') return modules.mails;
+  const opt = MODULE_OPTIONNEL[vue];
+  return !opt || Boolean(modules[opt]);
+}
+
 export const ONGLETS_COURS = ['calendar', 'tasks', 'notes', 'grades', 'gapsbot']
   .map((id) => ({ id, libelle: VUES[id].libelle }));
 

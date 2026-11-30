@@ -18,7 +18,9 @@ services:
       - DATA_DIR=/data
       # Secrets limites au strict necessaire, lus dans ./.env par compose :
       # plus de token Discord ni d'identifiants GAPS dans ce conteneur
-      - GAPS_BOT_CONTROL_TOKEN=${GAPS_BOT_CONTROL_TOKEN}
+      - GAPS_BOT_CONTROL_TOKEN=${GAPS_BOT_CONTROL_TOKEN:-}
+      # Modules optionnels actifs (gaps, tailscale) : le frontend masque les autres
+      - COMPOSE_PROFILES=${COMPOSE_PROFILES:-}
       - GESTION_ADMIN_CODE=${GESTION_ADMIN_CODE:-}
       # Application unifiée (cours + mails) : connexion unique et relais vers l'outil de tri
       - GESTION_MOT_DE_PASSE_HASH=${GESTION_MOT_DE_PASSE_HASH}
@@ -37,18 +39,21 @@ services:
     networks:
       - cours-net
 
+  # Optionnel : notes GAPS (push, et Discord si configuré). Activer avec COMPOSE_PROFILES=gaps.
   gaps-bot:
     build:
       context: ./gaps-bot
       dockerfile: Dockerfile
     container_name: gaps-bot
+    profiles: ["gaps"]
     restart: unless-stopped
     mem_limit: 256m
     memswap_limit: 256m
     volumes:
       - gaps-bot-data:/data   # state.json + backups (partagé avec gestion-cours)
     env_file:
-      - ./gaps-bot/.env       # Credentials GAPS + Discord
+      - path: ./gaps-bot/.env # Credentials GAPS (+ Discord optionnel)
+        required: false
     environment:
       - GAPS_BOT_CONTROL_TOKEN=${GAPS_BOT_CONTROL_TOKEN}  # API de controle interne (port 8081, non publie)
       # Notifications de notes : port interne de gestion-cours, hors connexion (le port 3000 l'exige)

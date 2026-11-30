@@ -104,7 +104,7 @@ function BotStatusCard({ status }) {
   ];
 
   return (
-    <div className={cn(CARTE, 'p-4 flex flex-col gap-4', e.alerte && 'border-destructive/40')}>
+    <div className={cn(CARTE, 'p-4 flex flex-col gap-4')}>
       <div className="flex items-center gap-3">
         <div className={cn('size-11 rounded-xl bg-muted flex items-center justify-center', e.ton)}>
           <I aria-hidden="true" className="size-5" />
@@ -129,8 +129,10 @@ function BotStatusCard({ status }) {
 
       {status.bot && (
         <dl className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 text-sm divide-y sm:divide-y-0">
-          <Ligne libelle="Discord" ok={status.bot.discord_connected}
-            valeur={status.bot.discord_connected ? 'Connecté' : 'Déconnecté'} />
+          {status.bot.discord_enabled !== false && (
+            <Ligne libelle="Discord" ok={status.bot.discord_connected}
+              valeur={status.bot.discord_connected ? 'Connecté' : 'Déconnecté'} />
+          )}
           <Ligne libelle="GAPS" ok={status.bot.gaps_authenticated}
             valeur={status.bot.gaps_authenticated ? 'Session active' : `Non authentifié (${status.bot.auth_failures} échec(s))`} />
           <Ligne libelle="Dernière vérification" valeur={formatDate(status.lastCheck)} />
@@ -147,7 +149,7 @@ function BotStatusCard({ status }) {
 
 const HEURES = Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>);
 
-function DiscordConfigForm({ config, onSave, saving }) {
+function DiscordConfigForm({ config, onSave, saving, discord = true }) {
   const [local, setLocal] = useState(config || {});
   const [dirty, setDirty] = useState(false);
   const [meta, setMeta] = useState({ channels: [], roles: [] });
@@ -160,6 +162,7 @@ function DiscordConfigForm({ config, onSave, saving }) {
 
   // Salons et rôles tels que le bot les voit
   useEffect(() => {
+    if (!discord) return undefined;
     let cancelled = false;
     setLoadingDiscord(true);
     setDiscordError(null);
@@ -168,7 +171,7 @@ function DiscordConfigForm({ config, onSave, saving }) {
       .catch(() => { if (!cancelled) setDiscordError('Impossible de joindre le bot pour lister les salons et rôles.'); })
       .finally(() => { if (!cancelled) setLoadingDiscord(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [discord]);
 
   const update = (key, value) => { setLocal(prev => ({ ...prev, [key]: value })); setDirty(true); };
 
@@ -179,6 +182,7 @@ function DiscordConfigForm({ config, onSave, saving }) {
   return (
     <form className={cn(CARTE, 'p-4 flex flex-col gap-5')}
       onSubmit={(e) => { e.preventDefault(); onSave(local); setDirty(false); }}>
+      {discord && (<>
       {loadingDiscord ? (
         <div className="grid sm:grid-cols-2 gap-3"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
       ) : discordError ? (
@@ -211,6 +215,7 @@ function DiscordConfigForm({ config, onSave, saving }) {
         <Interrupteur libelle="Envoyer le détail en DM" aide="Ta note, à toi uniquement"
           checked={local.send_dm} onChange={v => update('send_dm', v)} />
       </div>
+      </>)}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Champ libelle="Intervalle de vérification">
@@ -244,11 +249,11 @@ function DiscordConfigForm({ config, onSave, saving }) {
 
 // ─── Test de notifications ──────────────────────────────────────────────────
 
-function TestNotifications({ addToast, config, onAdminError }) {
+function TestNotifications({ addToast, config, onAdminError, discord = true }) {
   const [sending, setSending] = useState(false);
   const [lastResult, setLastResult] = useState(null);
-  const [sendPush, setSendPush] = useState(false);
-  const [sendChannel, setSendChannel] = useState(true);
+  const [sendPush, setSendPush] = useState(!discord);
+  const [sendChannel, setSendChannel] = useState(discord);
   const [sendDm, setSendDm] = useState(false);
 
   const handleSend = async (e) => {
@@ -285,8 +290,10 @@ function TestNotifications({ addToast, config, onAdminError }) {
     <form className="flex flex-col gap-4" onSubmit={handleSend}>
       <div className="flex flex-col gap-4 rounded-lg border p-4">
         <Interrupteur libelle="Push" aide="Notification sur tes appareils abonnés" checked={sendPush} onChange={setSendPush} />
-        <Interrupteur libelle="Salon Discord" aide={`Visible par tout le salon partagé, ${roleHint}`} checked={sendChannel} onChange={setSendChannel} />
-        <Interrupteur libelle="DM Discord" aide="Message privé au destinataire configuré" checked={sendDm} onChange={setSendDm} />
+        {discord && (<>
+          <Interrupteur libelle="Salon Discord" aide={`Visible par tout le salon partagé, ${roleHint}`} checked={sendChannel} onChange={setSendChannel} />
+          <Interrupteur libelle="DM Discord" aide="Message privé au destinataire configuré" checked={sendDm} onChange={setSendDm} />
+        </>)}
       </div>
 
       {lastResult && (
@@ -552,17 +559,19 @@ export default function GapsBot() {
   ];
 
   const fermer = () => setModal(null);
+  // Discord optionnel côté bot : sans lui, seules les notifications push existent
+  const discord = status?.bot?.discord_enabled !== false;
 
   return (
-    <Page titre="Bot GAPS" sousTitre="Notes GAPS annoncées sur Discord"
-      action={{ libelle: 'Envoyer un message', icone: Send, onClick: avecCode(() => setModal('message')) }}
+    <Page titre="Bot GAPS" sousTitre={discord ? 'Notes GAPS annoncées sur Discord et en push' : 'Notes GAPS annoncées en notification push'}
+      action={discord ? { libelle: 'Envoyer un message', icone: Send, onClick: avecCode(() => setModal('message')) } : undefined}
       menu={menu}>
       <div className="flex flex-col gap-8">
         <BotStatusCard status={status} />
 
-        <Section titre="Configuration Discord">
+        <Section titre={discord ? 'Configuration' : 'Vérification'}>
           <p className="text-sm text-muted-foreground -mt-1">Appliquée par le bot au cycle suivant, sans redémarrage.</p>
-          <DiscordConfigForm config={config} saving={saving}
+          <DiscordConfigForm config={config} saving={saving} discord={discord}
             onSave={(c) => (getAdminCode() ? handleSaveConfig(c) : setModal('code'))} />
         </Section>
       </div>
@@ -574,7 +583,7 @@ export default function GapsBot() {
 
       <Modal open={modal === 'test'} onClose={fermer} title="Tester les notifications"
         description="Message de test envoyé avec les réglages actuels.">
-        <TestNotifications addToast={addToast} config={config} onAdminError={handleAdminError} />
+        <TestNotifications addToast={addToast} config={config} onAdminError={handleAdminError} discord={discord} />
       </Modal>
 
       <Modal open={modal === 'historique'} onClose={fermer} size="lg" title="Historique" description="Notifications récemment envoyées.">

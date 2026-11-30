@@ -538,6 +538,7 @@ function SelectMinutes({ valeur, options, onChange, id }) {
 }
 
 function NotificationPrefs({ prefs, update }) {
+  const gapsActif = useStore((s) => s.modules?.gaps !== false);
   const minutes = (cat, cle, options) => (
     <SelectMinutes valeur={sanitizeNumericOption(prefs[cat][cle], options, DEFAULT_NOTIF_PREFS[cat][cle])} options={options}
       onChange={(v) => update(cat, cle, sanitizeNumericOption(v, options, DEFAULT_NOTIF_PREFS[cat][cle]))} />
@@ -560,10 +561,12 @@ function NotificationPrefs({ prefs, update }) {
         enabled={prefs.events.enabled} onToggle={(v) => update('events', 'enabled', v)}>
         <Option libelle="Minutes avant l'événement">{minutes('events', 'minutesBefore', EVENT_MINUTE_OPTIONS)}</Option>
       </Preference>
-      <Preference titre="Notes GAPS" description="Notification quand une nouvelle note est publiée"
-        enabled={prefs.grades.enabled} onToggle={(v) => update('grades', 'enabled', v)}>
-        <Option libelle="Vérification toutes les">{minutes('grades', 'checkInterval', GRADES_INTERVAL_OPTIONS)}</Option>
-      </Preference>
+      {gapsActif && (
+        <Preference titre="Notes GAPS" description="Notification quand une nouvelle note est publiée"
+          enabled={prefs.grades.enabled} onToggle={(v) => update('grades', 'enabled', v)}>
+          <Option libelle="Vérification toutes les">{minutes('grades', 'checkInterval', GRADES_INTERVAL_OPTIONS)}</Option>
+        </Preference>
+      )}
       <Preference titre="Tâches en retard" description="Devoirs, labos et projets non rendus (8h et 14h), pas les tests"
         enabled={prefs.overdue.enabled} onToggle={(v) => update('overdue', 'enabled', v)} />
     </ul>
