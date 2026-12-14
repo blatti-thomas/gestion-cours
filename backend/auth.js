@@ -91,7 +91,9 @@ function echec(ip) {
 
 // Protège /api/* sauf /api/auth/*. Le shell statique (sans données) reste public.
 function exigerSession(req, res, next) {
-  if (!req.path.startsWith('/api/') || req.path.startsWith('/api/auth/')) return next();
+  // Express ignore la casse des routes : la comparaison doit l'ignorer aussi (/API/tasks)
+  const chemin = req.path.toLowerCase();
+  if (!chemin.startsWith('/api/') || chemin.startsWith('/api/auth/')) return next();
   if (jetonValide(lireCookie(req))) return next();
   return res.status(401).json({ error: 'Connexion requise', code: 'non_connecte' });
 }

@@ -28,12 +28,6 @@ if (process.env.WIDGET_ENABLED === '1') {
 
 // Middleware (plus de CORS ouvert : le frontend est servi par ce même serveur)
 app.use(express.json());
-app.use(fileUpload({
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
-  useTempFiles: true,
-  tempFileDir: path.join(DATA_DIR, 'tmp'),
-}));
-
 // Init database
 initDB(DATA_DIR);
 
@@ -64,7 +58,13 @@ app.use('/api/calendars', require('./routes/calendars'));
 app.use('/api/events',    require('./routes/events'));
 app.use('/api/tasks',     require('./routes/tasks'));
 app.use('/api/notes',     require('./routes/notes'));
-app.use('/api/calendar',  require('./routes/calendar')(DATA_DIR));
+// Envoi de fichiers : seulement pour l'import .ics, et seulement après le contrôle de connexion
+// (rien n'est écrit sur le disque pour une requête anonyme)
+app.use('/api/calendar', fileUpload({
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max
+  useTempFiles: true,
+  tempFileDir: path.join(DATA_DIR, 'tmp'),
+}), require('./routes/calendar')(DATA_DIR));
 
 // Grades GAPS (lecture du state.json partagé avec gaps-bot)
 app.use('/api/grades', require('./routes/grades')(DATA_DIR));
