@@ -39,6 +39,12 @@ Documentation complète : **https://blatti-thomas.github.io/gestion-cours/**
 - [Publication](https://blatti-thomas.github.io/gestion-cours/developpement/publication/) :
   règles pour contribuer à ce dépôt.
 
+## Widget de téléphone
+
+Avec `WIDGET_ENABLED=1` dans `.env`, `GET /api/widget` renvoie en JSON les 5 prochains cours et les 8 prochaines échéances ouvertes, avec les compteurs à 7 jours et en retard. `WIDGET_BASE_URL` fixe l'adresse utilisée dans les liens.
+
+La route n'a **pas d'authentification** : un widget ne peut garder aucun secret. Ne l'activer que si le serveur n'est joignable que depuis un réseau privé (LAN, VPN).
+
 ## Mise à jour
 Automatique avec `scripts/maj-auto.sh` dans cron : n'installe que les versions
 dont la CI est verte, et revient en arrière tout seul en cas d'échec (voir le

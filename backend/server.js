@@ -19,6 +19,13 @@ app.disable('x-powered-by');
 // transmet les réponses de l'outil de tri au fil de l'eau.
 app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/') && compression.filter(req, res) }));
 
+// Widget de téléphone : lecture seule, sans authentification (voir routes/widget.js).
+// Monté avant les lecteurs de corps et la connexion : rien n'est lu ni écrit.
+if (process.env.WIDGET_ENABLED === '1') {
+  app.all('/api/widget', require('./routes/widget')(process.env.WIDGET_BASE_URL));
+  console.warn('[Widget] /api/widget ouvert sans authentification : limiter l\'accès par le réseau.');
+}
+
 // Middleware (plus de CORS ouvert : le frontend est servi par ce même serveur)
 app.use(express.json());
 app.use(fileUpload({

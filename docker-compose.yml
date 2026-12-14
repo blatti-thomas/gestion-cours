@@ -28,6 +28,9 @@ services:
       - TRI_API_URL=${TRI_API_URL:-}
       - TRI_API_JETON=${TRI_API_JETON:-}
       - VAPID_CONTACT=${VAPID_CONTACT:-mailto:admin@example.com}
+      # Widget de téléphone : /api/widget sans authentification si WIDGET_ENABLED=1
+      - WIDGET_ENABLED=${WIDGET_ENABLED:-}
+      - WIDGET_BASE_URL=${WIDGET_BASE_URL:-}
       # Port interne 3001 (non publié) : réservé aux notifications de gaps-bot
       - PORT_INTERNE=3001
     healthcheck:
