@@ -125,7 +125,7 @@ class GapsNotifierApp:
 
         # Push notifier (notifications iPhone via gestion-cours)
         self.push_notifier = None
-        if config.push.enabled:
+        if config.push.enabled and config.push.api_url:
             self.push_notifier = PushNotifier(config.push.api_url)
             self.logger.info(f"Push notifications activees: {config.push.api_url}")
 
