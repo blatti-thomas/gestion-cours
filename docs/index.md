@@ -13,7 +13,7 @@ passe.
 
 - **[Modules](modules/index.md)**
 
-    GAPS, Discord, Mails, Tailscale, mise à jour automatique : active seulement
+    GAPS, Discord, Tailscale, mise à jour automatique : active seulement
     ce dont tu as besoin.
 
 - **[Utiliser](utilisation/index.md)**
@@ -36,7 +36,6 @@ passe.
 | Rappels push : cours, devoirs, événements, retards | de base |
 | Notes GAPS et annonce des nouvelles notes | [GAPS](modules/gaps.md) |
 | Annonces et commandes sur Discord | [Discord](modules/discord.md) |
-| Boîte mail triée par un outil externe | [Mails](modules/mails.md) |
 | Accès HTTPS privé sans ouvrir de port | [Tailscale](installation/tailscale.md) |
 
 ## En bref

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Authentification unique de l'application (cours + mails)
+// Authentification unique de l'application
 //
 // - Un seul mot de passe, stocké haché (scrypt) dans GESTION_MOT_DE_PASSE_HASH,
 //   au format scrypt:N:r:p:sel:hash (base64url, sans « $ » à cause de compose).

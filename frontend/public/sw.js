@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Service Worker — application unifiée cours + mails (notifications push)
+// Service Worker — application de cours (notifications push)
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Version incrémentée à chaque changement d'interface : l'ancien cache est supprimé à l'activation
-const CACHE_NAME = 'gestion-cours-v10';
+const CACHE_NAME = 'gestion-cours-v11';
 const SHELL = '/';
 const TIMEOUT_MS = 5000;
 const RETRIES = 2;

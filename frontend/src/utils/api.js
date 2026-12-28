@@ -33,82 +33,13 @@ api.interceptors.response.use(
   },
 );
 
-// Modules actifs sur cette instance (GAPS, Mails)
+// Modules actifs sur cette instance (GAPS)
 export const getModules = () => api.get('/modules');
 
 // Authentification
 export const getAuthEtat = () => api.get('/auth/etat');
 export const seConnecter = (motDePasse) => api.post('/auth/connexion', { mot_de_passe: motDePasse });
 export const seDeconnecter = () => api.post('/auth/deconnexion');
-
-// Mails (module optionnel : relais vers un outil de tri externe)
-export const getMailsResume = () => api.get('/mails/resume');
-export const getBoite = (params) => api.get('/mails/boite', { params });
-export const actualiserEtatGmail = () => api.post('/mails/etat');
-// Les grosses sélections (anciens mails importés) partent par lots de 100 : chaque requête reste courte.
-// Réponse au même format qu'un appel unique : { ok, message, erreurs }.
-const LOT_ACTIONS = 100;
-async function parLots(ids, envoyer) {
-  if (ids.length <= LOT_ACTIONS) return envoyer(ids);
-  let total = 0;
-  let message = '';
-  const erreurs = [];
-  for (let i = 0; i < ids.length; i += LOT_ACTIONS) {
-    const r = await envoyer(ids.slice(i, i + LOT_ACTIONS));
-    total += r.data.ok || 0;
-    erreurs.push(...(r.data.erreurs || []));
-    if (r.data.message) message = r.data.message;
-  }
-  return { data: { ok: total, message: message.replace(/^\d+/, String(total)), erreurs: [...new Set(erreurs)] } };
-}
-export const actionsMails = (ids, action, etiquette = '') =>
-  parLots(ids, (lot) => api.post('/mails/actions', { ids: lot, action, etiquette }));
-export const getEtiquettesGmail = () => api.get('/mails/etiquettes');
-// Libellés de chaque compte demandé : { par_compte: { adresse: [noms] }, erreurs }
-export const getEtiquettesComptes = (comptes) =>
-  api.get('/mails/etiquettes', { params: { compte: comptes }, paramsSerializer: { indexes: null } });
-// Ranger : libellé + archiver + marquer lu (une opération Gmail par conversation) + catégorie de l'outil
-export const rangerMails = (ids, { etiquette = '', categorie = '', archiver = false, marquer_lu = false }) =>
-  parLots(ids, (lot) => api.post('/mails/actions', { ids: lot, action: 'ranger', etiquette, categorie, archiver, marquer_lu }));
-// Import des anciens mails de la boîte Gmail (sans Qwen) : état par compte, puis lots de 100
-export const getImport = () => api.get('/mails/import');
-export const importerLot = (compte) => api.post('/mails/import', { compte });
-export const getMail = (id, images = false) => api.get(`/mails/mails/${encodeURIComponent(id)}`, { params: images ? { images: 1 } : {} });
-export const getRegles = () => api.get('/mails/regles');
-export const creerRegle = (regle) => api.post('/mails/regles', regle);
-export const modifierRegle = (id, regle) => api.put(`/mails/regles/${id}`, regle);
-export const operationRegle = (id, op) => api.post(`/mails/regles/${id}/${op}`);
-export const supprimerRegle = (id) => api.delete(`/mails/regles/${id}`);
-export const apercuRegle = (params) => api.get('/mails/regles/apercu', { params });
-export const getSuggestions = () => api.get('/mails/suggestions');
-export const operationSuggestion = (id, op, etiquette) => api.post(`/mails/suggestions/${id}/${op}`, etiquette !== undefined ? { etiquette } : {});
-export const getJournal = () => api.get('/mails/journal');
-export const getDiscussion = () => api.get('/mails/discussion');
-export const effacerDiscussion = () => api.delete('/mails/discussion');
-
-// Discussion avec Qwen : réponse en flux NDJSON, lue au fil de l'eau (axios ne sait pas lire un flux)
-export async function envoyerQuestion(question, surEvenement, signal) {
-  const rep = await fetch('/api/mails/discussion', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-    body: JSON.stringify({ question }), credentials: 'same-origin', signal,
-  });
-  if (rep.status === 401) { surDeconnexion(); throw new Error('Session expirée'); }
-  if (!rep.ok || !rep.body) throw new Error(`HTTP ${rep.status}`);
-  const lecteur = rep.body.getReader();
-  const decodeur = new TextDecoder();
-  let tampon = '';
-  for (;;) {
-    const { value, done } = await lecteur.read();
-    if (done) break;
-    tampon += decodeur.decode(value, { stream: true });
-    let i;
-    while ((i = tampon.indexOf('\n')) >= 0) {
-      const ligne = tampon.slice(0, i);
-      tampon = tampon.slice(i + 1);
-      if (ligne.trim()) surEvenement(JSON.parse(ligne));
-    }
-  }
-}
 
 // Settings
 export const getSettings = () => api.get('/settings');

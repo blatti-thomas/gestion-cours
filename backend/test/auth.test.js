@@ -38,7 +38,7 @@ test('connexion : casse des routes et envoi de fichiers', async (t) => {
     await new Promise((ok) => setTimeout(ok, 100));
   }
 
-  for (const chemin of ['/api/tasks', '/API/tasks', '/Api/notes', '/aPI/events', '/API/mails', '/api/AUTH/../tasks']) {
+  for (const chemin of ['/api/tasks', '/API/tasks', '/Api/notes', '/aPI/events', '/API/settings', '/api/AUTH/../tasks']) {
     assert.strictEqual((await fetch(url + chemin)).status, 401, chemin);
   }
 

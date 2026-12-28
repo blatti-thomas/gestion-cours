@@ -3,7 +3,7 @@
 Application web auto-hébergée pour étudiants HEIG-VD :
 - calendrier, devoirs, pense-bêtes et rappels push ;
 - modules optionnels : notes GAPS (push, et Discord si tu veux), accès HTTPS
-  avec Tailscale, boîte mails triée, mise à jour automatique.
+  avec Tailscale, mise à jour automatique.
 
 Elle s'installe comme une app sur iPhone et Android.
 
@@ -33,7 +33,7 @@ Documentation complète : **https://blatti-thomas.github.io/gestion-cours/**
 - [Installation pas à pas](https://blatti-thomas.github.io/gestion-cours/installation/) :
   serveur, Docker, Tailscale, téléphone.
 - [Modules](https://blatti-thomas.github.io/gestion-cours/modules/) : GAPS,
-  Discord, Mails, mise à jour automatique.
+  Discord, mise à jour automatique.
 - [Exploitation](https://blatti-thomas.github.io/gestion-cours/exploitation/mise-a-jour/) :
   mise à jour, sauvegarde, dépannage.
 - [Publication](https://blatti-thomas.github.io/gestion-cours/developpement/publication/) :

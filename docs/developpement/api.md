@@ -28,7 +28,7 @@ healthcheck Docker.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| GET | `/api/modules` | `{ gaps, mails }` : modules actifs |
+| GET | `/api/modules` | `{ gaps }` : modules actifs |
 | GET | `/api/settings` | Tous les réglages (clé / valeur) |
 | PUT | `/api/settings` | Enregistre un ou plusieurs réglages |
 
@@ -110,8 +110,3 @@ Relais vers l'API de contrôle de `gaps-bot` (port `8081`, non publié, jeton
 | GET | `/api/gaps-bot/bot-history` | | Historique des annonces du bot |
 | POST | `/api/gaps-bot/test` | oui | Notification de test (push, salon, DM) |
 | GET | `/api/gaps-bot/history` | | Dernières notifications push envoyées (`?limit=`, 100 max) |
-
-## Mails
-
-Tout `/api/mails/*` est relayé vers l'outil de tri externe, voir
-[Module Mails](../modules/mails.md).

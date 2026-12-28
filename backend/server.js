@@ -15,8 +15,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 app.disable('x-powered-by');
 
-// Compression gzip du frontend (JS, CSS, HTML). Pas de l'API : le relais Mails
-// transmet les réponses de l'outil de tri au fil de l'eau.
+// Compression gzip du frontend (JS, CSS, HTML). Pas de l'API.
 app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/') && compression.filter(req, res) }));
 
 // Widget de téléphone : lecture seule, sans authentification (voir routes/widget.js).
@@ -34,7 +33,7 @@ initDB(DATA_DIR);
 // Health check
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-// Authentification unique (cours + mails) : tout /api/* sauf /api/auth/*
+// Authentification unique : tout /api/* sauf /api/auth/*
 app.use(auth.verifierOrigine);
 app.use('/api/auth', auth.routes());
 app.use(auth.exigerSession);
@@ -43,13 +42,12 @@ if (!auth.configure()) {
 }
 
 // Modules actifs sur cette instance : le frontend masque ceux qui sont désactivés.
-// GAPS suit le profil Compose « gaps », Mails la présence de TRI_API_URL et TRI_API_JETON.
+// GAPS suit le profil Compose « gaps ».
 const profils = (process.env.COMPOSE_PROFILES || '').split(',').map((p) => p.trim());
 const MODULES = {
   gaps: profils.includes('gaps'),
-  mails: Boolean(process.env.TRI_API_URL && process.env.TRI_API_JETON),
 };
-console.log(`[Modules] GAPS ${MODULES.gaps ? 'actif' : 'désactivé'}, Mails ${MODULES.mails ? 'actif' : 'désactivé'}`);
+console.log(`[Modules] GAPS ${MODULES.gaps ? 'actif' : 'désactivé'}`);
 app.get('/api/modules', (req, res) => res.json(MODULES));
 
 // Routes
@@ -76,9 +74,6 @@ app.use('/api/push', push);
 
 // GAPS Bot management (statut, config, tests)
 app.use('/api/gaps-bot', require('./routes/gaps-bot')(DATA_DIR, pushRouter.sendToAll));
-
-// Module Mails (optionnel) : relais vers un outil de tri externe, actif si TRI_API_URL est défini
-app.use('/api/mails', require('./routes/mails')());
 
 // Scheduler de notifications automatiques (désactivable pour une copie de test)
 if (process.env.SCHEDULER_DESACTIVE === '1') {

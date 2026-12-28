@@ -7,7 +7,7 @@ import { fr } from 'date-fns/locale';
 import {
   AlertCircle, AlertTriangle, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, ClipboardList, Clock, MapPin, Plus,
 } from 'lucide-react';
-import { getCalendars, getEvents, getTasks, getMailsResume } from '../../utils/api';
+import { getCalendars, getEvents, getTasks } from '../../utils/api';
 import useStore from '../../store/useStore';
 import { getTaskType, isReminderType } from '../Tasks/Tasks';
 import Modal from '../Modal';
@@ -17,18 +17,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-// Tableau de bord « aujourd'hui » : cours du jour, échéances à 7 jours, mails,
-// tri de nuit et synchros, charge de la semaine. Données réelles uniquement.
+// Tableau de bord « aujourd'hui » : cours du jour, échéances à 7 jours,
+// charge de la semaine. Données réelles uniquement.
 
 const H48 = 48 * 60;
 const heure = (iso) => format(parseISO(iso), 'HH:mm');
 const jourHeure = (iso) => format(parseISO(iso), 'EEE d MMM, HH:mm', { locale: fr });
-const depuis = (iso) => {
-  if (!iso) return 'jamais';
-  const d = parseISO(iso);
-  return isSameDay(d, new Date()) ? `auj. ${format(d, 'HH:mm')}` : format(d, 'd MMM HH:mm', { locale: fr });
-};
-
 // Une échéance est prioritaire si elle est en retard (choses à rendre) ou tombe dans moins de 48 h.
 function statutEcheance(tache, maintenant) {
   const rappel = isReminderType(tache.task_type);
@@ -82,10 +76,8 @@ function Barres({ titre, barres, unite }) {
 }
 
 export default function Aujourdhui() {
-  const { setActiveView, demanderCreation, modules } = useStore();
-  const mailsActifs = modules?.mails !== false;
+  const { setActiveView, demanderCreation } = useStore();
   const [donnees, setDonnees] = useState(null);
-  const [mails, setMails] = useState({ etat: 'chargement' });
   const [choix, setChoix] = useState(false);
 
   const charger = useCallback(async () => {
@@ -102,11 +94,7 @@ export default function Aujourdhui() {
       taches: taches.status === 'fulfilled' ? taches.value.data : [],
       erreur: [cals, evts, taches].some((r) => r.status === 'rejected'),
     });
-    if (!mailsActifs) { setMails({ etat: 'desactive' }); return; }
-    getMailsResume()
-      .then((r) => setMails({ etat: 'ok', ...r.data }))
-      .catch((err) => setMails({ etat: 'erreur', message: err.response?.data?.error || "L'outil de tri est injoignable." }));
-  }, [mailsActifs]);
+  }, []);
 
   useEffect(() => { charger(); }, [charger]);
 
@@ -181,25 +169,10 @@ export default function Aujourdhui() {
   }
 
   const { maintenant } = donnees;
-  const totalUrgent = mails.etat === 'ok' ? mails.comptes.reduce((s, c) => s + c.urgent, 0) : 0;
-  const totalNonLus = mails.etat === 'ok' ? mails.comptes.reduce((s, c) => s + c.non_lus, 0) : 0;
-  const synchrosEnRetard = mails.etat === 'ok' ? mails.synchros.filter((s) => s.en_retard) : [];
-  const triEnErreur = mails.etat === 'ok' && Boolean(mails.derniere_execution?.en_erreur);
-
   return (
     <Page titre={format(maintenant, 'EEEE d MMMM', { locale: fr })} sousTitre="Aujourd'hui" large action={action}>
       <div className="flex flex-col gap-8">
-        {(synchrosEnRetard.length > 0 || triEnErreur || donnees.erreur) && (
-          <div className="flex flex-col gap-2">
-            {donnees.erreur && <Alerte>Une partie des données n'a pas pu être chargée.</Alerte>}
-            {(synchrosEnRetard.length > 0 || triEnErreur) && (
-              <Alerte>
-                {triEnErreur && 'Le dernier tri de nuit a échoué. '}
-                {synchrosEnRetard.length > 0 && `Synchro msgvault en retard : ${synchrosEnRetard.map((s) => s.email).join(', ')}.`}
-              </Alerte>
-            )}
-          </div>
-        )}
+        {donnees.erreur && <Alerte>Une partie des données n'a pas pu être chargée.</Alerte>}
 
         <ul className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Compteurs">
           {vue.compteurs.map((c) => (
@@ -276,71 +249,6 @@ export default function Aujourdhui() {
                 <Barres titre="Échéances" barres={vue.semaine} unite="échéance(s)" />
               </div>
             </Section>
-
-            {mailsActifs && <Section titre="Mails" lien={<LienVoir libelle="Ouvrir la boîte triée" onClick={() => setActiveView('mails')} />}>
-              {mails.etat === 'chargement' && <Skeleton className="h-24 rounded-xl" />}
-              {mails.etat === 'erreur' && <Alerte>{mails.message}</Alerte>}
-              {mails.etat === 'ok' && (
-                <div className="rounded-xl border bg-card overflow-hidden">
-                  <div className="p-4 flex flex-col gap-1">
-                    <p className="flex items-center gap-2 flex-wrap">
-                      {totalUrgent > 0
-                        ? <span className="font-semibold text-warning">{totalUrgent} urgent(s)</span>
-                        : <span className="font-medium">Aucun mail urgent</span>}
-                      <span className="text-muted-foreground">· {totalNonLus} non lu(s)</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Urgents des {mails.fenetres.urgent_jours} derniers jours, non lus des {mails.fenetres.non_lus_jours} derniers jours, hors mails archivés.
-                    </p>
-                  </div>
-                  <ul className="divide-y border-t" aria-label="Mails par compte">
-                    {mails.comptes.map((c) => (
-                      <li key={c.email} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                        <span className="flex-1 min-w-0 truncate">{c.email}</span>
-                        {c.urgent > 0 && <Badge className="bg-warning-soft text-warning-foreground border-transparent tabular-nums">{c.urgent} urgent(s)</Badge>}
-                        <span className={cn('tabular-nums', c.non_lus ? '' : 'text-muted-foreground')}>{c.non_lus} non lu(s)</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </Section>}
-
-            {mails.etat === 'ok' && (
-              <Section titre="Tri de nuit et synchros">
-                <div className="rounded-xl border bg-card overflow-hidden">
-                  <div className="p-4 flex flex-col gap-1 text-sm">
-                    {mails.derniere_execution ? (
-                      <p className="flex items-start gap-2">
-                        {mails.derniere_execution.en_erreur
-                          ? <AlertCircle aria-label="Échec" className="size-4 mt-0.5 shrink-0 text-destructive" />
-                          : <CheckCircle2 aria-label="Réussi" className="size-4 mt-0.5 shrink-0 text-success" />}
-                        <span>
-                          Tri de nuit {depuis(mails.derniere_execution.fin || mails.derniere_execution.debut)}
-                          {!mails.derniere_execution.en_erreur && ` · ${mails.derniere_execution.nb_mails} mail(s), ${mails.derniere_execution.nb_regles} action(s) de règles`}
-                        </span>
-                      </p>
-                    ) : <p>Aucun tri de nuit enregistré.</p>}
-                    <p className="text-xs text-muted-foreground">État Gmail relu {depuis(mails.etat_gmail)} · {mails.suggestions_en_attente} suggestion(s) en attente</p>
-                  </div>
-                  {mails.erreur_synchro ? (
-                    <div className="border-t p-4 text-sm text-warning-foreground">État des synchros indisponible : {mails.erreur_synchro}</div>
-                  ) : (
-                    <ul className="divide-y border-t" aria-label="Synchros msgvault">
-                      {mails.synchros.map((s) => (
-                        <li key={s.email} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                          <span className="flex-1 min-w-0 truncate">{s.email}</span>
-                          <span className="text-muted-foreground tabular-nums">{depuis(s.derniere_synchro)}</span>
-                          {s.en_retard
-                            ? <Badge className="bg-warning-soft text-warning-foreground border-transparent">En retard</Badge>
-                            : <Badge variant="secondary">À jour</Badge>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </Section>
-            )}
           </div>
         </div>
       </div>

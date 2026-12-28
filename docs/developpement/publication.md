@@ -20,7 +20,7 @@ Règles pour faire évoluer ce dépôt public sans casser les instances des autr
    tous les modules, syntaxe Python et shell. Les instances qui utilisent
    `scripts/maj-auto.sh` n'installent jamais un commit dont la CI est rouge.
 3. Un module optionnel doit le rester : l'app démarre et s'affiche sans lui
-   (`COMPOSE_PROFILES` vide, pas de Discord, pas de Mails).
+   (`COMPOSE_PROFILES` vide, pas de Discord).
 4. Nouvelle variable d'environnement ? Elle est ajoutée à `.env.example` (ou à
    `gaps-bot/.env.example`), avec une valeur par défaut qui ne casse pas les
    instances existantes, et documentée dans [Variables d'environnement](variables.md).

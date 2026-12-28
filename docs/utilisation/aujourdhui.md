@@ -21,8 +21,6 @@ Quatre compteurs cliquables, qui mènent à l'écran concerné :
   **Rappel** (tests et examens).
 - **Charge de la semaine** : heures de cours et nombre d'échéances, du lundi
   au dimanche.
-- **Mails** et **Tri de nuit et synchros** : seulement avec le
-  [module Mails](../modules/mails.md).
 
 ## Ajouter
 

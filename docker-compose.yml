@@ -22,11 +22,9 @@ services:
       # Modules optionnels actifs (gaps, tailscale) : le frontend masque les autres
       - COMPOSE_PROFILES=${COMPOSE_PROFILES:-}
       - GESTION_ADMIN_CODE=${GESTION_ADMIN_CODE:-}
-      # Application unifiée (cours + mails) : connexion unique et relais vers l'outil de tri
+      # Connexion unique à l'application
       - GESTION_MOT_DE_PASSE_HASH=${GESTION_MOT_DE_PASSE_HASH}
       - GESTION_SESSION_SECRET=${GESTION_SESSION_SECRET}
-      - TRI_API_URL=${TRI_API_URL:-}
-      - TRI_API_JETON=${TRI_API_JETON:-}
       - VAPID_CONTACT=${VAPID_CONTACT:-mailto:admin@example.com}
       # Widget de téléphone : /api/widget sans authentification si WIDGET_ENABLED=1
       - WIDGET_ENABLED=${WIDGET_ENABLED:-}

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from './app/Navigation';
 
-// Écran de connexion unique (cours + mails). Intégré au SPA, sans redirection :
+// Écran de connexion unique. Intégré au SPA, sans redirection :
 // la PWA installée sur iPhone reste en mode « application » pendant la connexion.
 export default function Connexion({ onConnecte, nonConfigure = false }) {
   const [motDePasse, setMotDePasse] = useState('');
@@ -36,7 +36,7 @@ export default function Connexion({ onConnecte, nonConfigure = false }) {
         <CardHeader>
           <Logo className="mb-2" />
           <CardTitle className="text-xl">Connexion</CardTitle>
-          <CardDescription>Cours et mails, un seul mot de passe.</CardDescription>
+          <CardDescription>Un seul mot de passe.</CardDescription>
         </CardHeader>
         <CardContent>
           {nonConfigure ? (

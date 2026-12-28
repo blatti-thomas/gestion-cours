@@ -19,10 +19,6 @@ const useStore = create((set, get) => ({
   },
   syncFromUrl: () => set({ activeView: vueDepuisUrl() }),
 
-  // Règle pré-remplie depuis la boîte triée (« Règle pour <domaine> »), lue une fois par l'écran Règles
-  regleProposee: null,
-  setRegleProposee: (regleProposee) => set({ regleProposee }),
-
   // Création demandée depuis une autre page (ex. « Nouveau devoir » sur Aujourd'hui) :
   // la vue cible ouvre son formulaire puis remet la valeur à null
   creationDemandee: null,

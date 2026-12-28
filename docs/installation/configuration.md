@@ -29,7 +29,6 @@ Ouvre `.env`. Le fichier est découpé par module :
 | `VAPID_CONTACT` | toujours | Adresse de contact pour les notifications push (`mailto:...`). Les clés push sont générées au premier démarrage |
 | `GAPS_BOT_CONTROL_TOKEN` | module `gaps` | Sortie de `openssl rand -hex 32` |
 | `GESTION_ADMIN_CODE` | module `gaps` | Code demandé pour piloter le bot depuis l'app (pause, check, réglages, tests) |
-| `TRI_API_URL`, `TRI_API_JETON` | module Mails | Laisse vide pour le désactiver |
 | `TS_AUTHKEY`, `TS_HOSTNAME` | module `tailscale` | Voir [Tailscale](tailscale.md) |
 
 La liste complète, avec les variables avancées, est dans

@@ -22,7 +22,6 @@ nav = [
     "modules/index.md",
     "modules/gaps.md",
     "modules/discord.md",
-    "modules/mails.md",
     "modules/mise-a-jour-auto.md",
   ] },
   { "Utilisation" = [
@@ -32,7 +31,6 @@ nav = [
     "utilisation/devoirs.md",
     "utilisation/pense-betes.md",
     "utilisation/notes-gaps.md",
-    "utilisation/mails.md",
     "utilisation/bot-gaps.md",
     "utilisation/reglages.md",
   ] },

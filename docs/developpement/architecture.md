@@ -14,7 +14,6 @@ flowchart LR
     Bot -- "push :3001<br/>POST /api/push/send" --> App
     Bot -- identifiants --> GAPS[gaps.heig-vd.ch]
     Bot -. optionnel .-> Discord
-    App -. module Mails .-> Tri[Outil de tri externe]
     App -- Web Push --> Push[Services push<br/>Apple, Google, Mozilla]
     Bot -- écrit --> Vol[(volume<br/>gaps-bot-data)]
     Vol -- lecture seule --> App

@@ -1,9 +1,9 @@
 import React from 'react';
-import { BookOpen, GraduationCap, LogOut, Mail, Settings, Sun, Circle } from 'lucide-react';
+import { BookOpen, GraduationCap, LogOut, Settings, Sun, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// items : [{ id, libelle, compteur?, href? }]. L'icône vient de l'id du module.
-const ICONES = { aujourdhui: Sun, cours: BookOpen, mails: Mail, reglages: Settings };
+// items : [{ id, libelle, href? }]. L'icône vient de l'id du module.
+const ICONES = { aujourdhui: Sun, cours: BookOpen, reglages: Settings };
 
 function lienProps(it, onChoisir) {
   return {
@@ -41,9 +41,6 @@ export function NavLaterale({ items, actif, onChoisir, onDeconnexion }) {
                     courant ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
                   <Icone aria-hidden="true" className="size-4" />
                   <span className="flex-1">{it.libelle}</span>
-                  {it.compteur ? (
-                    <span className="min-w-5 px-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold text-center tabular-nums">{it.compteur}</span>
-                  ) : null}
                 </a>
               </li>
             );
@@ -71,15 +68,10 @@ export function NavBas({ items, actif, onChoisir }) {
           return (
             <li key={it.id}>
               <a {...lienProps(it, onChoisir)} aria-current={courant ? 'page' : undefined}
-                className={cn('relative h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                className={cn('h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
                   courant ? 'text-primary' : 'text-muted-foreground')}>
                 <Icone aria-hidden="true" className="size-[22px]" strokeWidth={courant ? 2.2 : 1.8} />
                 <span>{it.libelle}</span>
-                {it.compteur ? (
-                  <span className="absolute top-1.5 left-1/2 ml-2 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold leading-4 text-center">
-                    {it.compteur}
-                  </span>
-                ) : null}
               </a>
             </li>
           );
@@ -89,7 +81,7 @@ export function NavBas({ items, actif, onChoisir }) {
   );
 }
 
-// Sous-navigation d'un module (Cours, Mails) : onglets soulignés, défilement horizontal sur téléphone
+// Sous-navigation d'un module (Cours) : onglets soulignés, défilement horizontal sur téléphone
 export function SousNav({ items, actif, onChoisir, libelle = 'Sections' }) {
   return (
     <nav aria-label={libelle} className="border-b bg-background/95 backdrop-blur sticky top-0 z-20">

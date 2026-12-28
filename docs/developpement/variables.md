@@ -13,7 +13,6 @@ Lu par Docker Compose et transmis aux conteneurs.
 | `VAPID_CONTACT` | `mailto:admin@example.com` | Contact transmis aux services push |
 | `GAPS_BOT_CONTROL_TOKEN` | vide | Jeton partagé app / gaps-bot |
 | `GESTION_ADMIN_CODE` | vide | Code des actions admin du bot GAPS. Vide : actions refusées |
-| `TRI_API_URL`, `TRI_API_JETON` | vide | Module Mails |
 | `TS_AUTHKEY` | vide | Clé d'authentification Tailscale (première connexion) |
 | `TS_HOSTNAME` | `cours` | Nom de la machine dans le tailnet |
 | `MAJ_AUTO_EXIGER_CI` | `1` | `scripts/maj-auto.sh` : attendre la CI verte |

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Définit le mot de passe unique de l'application (cours + mails) et, s'il manque,
+# Définit le mot de passe unique de l'application et, s'il manque,
 # le secret de session. À lancer sur le serveur, depuis le dossier du projet :
 #   ./scripts/mot-de-passe.sh                (conteneur gestion-cours)
 # Le mot de passe est saisi sans écho, haché (scrypt) dans le conteneur indiqué,

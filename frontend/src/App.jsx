@@ -16,13 +16,8 @@ const CHARGER = {
   Grades:      () => import('./components/Grades/Grades'),
   GapsBot:     () => import('./components/GapsBot/GapsBot'),
   Settings:    () => import('./components/Settings/Settings'),
-  Boite:       () => import('./components/Mails/Boite'),
-  Discuter:    () => import('./components/Mails/Discuter'),
-  Regles:      () => import('./components/Mails/Regles'),
-  Suggestions: () => import('./components/Mails/Suggestions'),
-  Journal:     () => import('./components/Mails/Journal'),
 };
-const { Calendar, Notes, Grades, GapsBot, Settings, Boite, Discuter, Regles, Suggestions, Journal } =
+const { Calendar, Notes, Grades, GapsBot, Settings } =
   Object.fromEntries(Object.entries(CHARGER).map(([nom, f]) => [nom, React.lazy(f)]));
 
 // Fichier d'une vue absent (nouvelle version installée entre-temps) : un rechargement suffit
@@ -70,11 +65,6 @@ const views = {
   notes:      Notes,
   grades:     Grades,
   gapsbot:    GapsBot,
-  mails:      Boite,
-  'mails-discuter':    Discuter,
-  'mails-regles':      Regles,
-  'mails-suggestions': Suggestions,
-  'mails-journal':     Journal,
   settings:   Settings,
 };
 

@@ -27,7 +27,7 @@ docker compose logs gestion-cours | grep Modules
 ```
 
 La ligne `[Modules]` indique les modules vus par l'app, par exemple
-`GAPS actif, Mails désactivé`.
+`GAPS actif`.
 
 Avec le module `gaps` :
 

@@ -6,7 +6,6 @@
 |---|---|
 | Aujourd'hui | [Tableau de bord du jour](aujourdhui.md) |
 | Cours | [Calendrier](calendrier.md), [Devoirs](devoirs.md), [Pense-bêtes](pense-betes.md), [Notes GAPS](notes-gaps.md), [Bot GAPS](bot-gaps.md) |
-| Mails | [Boîte triée, Discuter, Règles, Suggestions, Journal](mails.md) |
 | Réglages | [Réglages](reglages.md) |
 
 - **Ordinateur** (768 px et plus) : menu latéral, avec **Se déconnecter** en bas.
